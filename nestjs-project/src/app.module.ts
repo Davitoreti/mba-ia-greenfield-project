@@ -13,6 +13,9 @@ import storageConfig from './config/storage.config';
 import queueConfig from './config/queue.config';
 import processingConfig from './config/processing.config';
 import { envValidationSchema } from './config/env.validation';
+import { VideosModule } from './videos/videos.module';
+import { UploadsModule } from './uploads/uploads.module';
+import { ProcessingOutboxModule } from './processing-outbox/processing-outbox.module';
 
 @Module({
   imports: [
@@ -46,6 +49,9 @@ import { envValidationSchema } from './config/env.validation';
       }),
     }),
     AuthModule,
+    VideosModule,
+    UploadsModule,
+    ProcessingOutboxModule,
   ],
   controllers: [AppController],
   providers: [AppService],

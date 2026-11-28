@@ -1,4 +1,12 @@
-import { DataSource, EntitySchema, MigrationInterface } from 'typeorm';
+import {
+  DataSource,
+  type EntitySchema,
+  type MigrationInterface,
+  type ObjectLiteral,
+} from 'typeorm';
+import { Video } from '../videos/entities/video.entity';
+import { UploadSession } from '../uploads/entities/upload-session.entity';
+import { ProcessingOutbox } from '../processing-outbox/entities/processing-outbox.entity';
 
 interface TestDataSourceOptions {
   synchronize?: boolean;
@@ -6,7 +14,7 @@ interface TestDataSourceOptions {
 }
 
 export function createTestDataSource(
-  entities: (Function | string | EntitySchema<any>)[],
+  entities: ((new () => ObjectLiteral) | string | EntitySchema)[],
   options: TestDataSourceOptions = {},
 ): DataSource {
   const { synchronize = true, migrations } = options;
@@ -17,13 +25,23 @@ export function createTestDataSource(
     username: process.env.DB_USERNAME ?? 'streamtube',
     password: process.env.DB_PASSWORD ?? 'streamtube',
     database: process.env.DB_DATABASE ?? 'streamtube',
-    entities,
+    // Existing User/Channel inverse relations require the complete media graph.
+    entities: [
+      ...new Set([...entities, Video, UploadSession, ProcessingOutbox]),
+    ],
     synchronize,
     ...(migrations !== undefined && { migrations, migrationsRun: false }),
   });
 }
 
 export async function cleanAllTables(dataSource: DataSource): Promise<void> {
+  for (const table of ['processing_outbox', 'upload_sessions', 'videos']) {
+    const [row] = await dataSource.query<{ present: boolean }[]>(
+      'SELECT to_regclass($1) IS NOT NULL AS present',
+      [table],
+    );
+    if (row.present) await dataSource.query(`DELETE FROM "${table}"`);
+  }
   await dataSource.query('DELETE FROM "refresh_tokens"');
   await dataSource.query('DELETE FROM "verification_tokens"');
   await dataSource.query('DELETE FROM "channels"');
