@@ -8,6 +8,30 @@ import {
 
 @Injectable()
 export class UploadSessionsRepository {
+  async lockSession(
+    id: string,
+    manager: EntityManager,
+  ): Promise<UploadSession> {
+    return manager.findOneOrFail(UploadSession, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
+
+  async activate(
+    id: string,
+    storageUploadId: string,
+    manager: EntityManager,
+  ): Promise<void> {
+    await manager.update(
+      UploadSession,
+      { id, status: 'initiating' },
+      {
+        storageUploadId,
+        status: 'uploading',
+      },
+    );
+  }
   async lockOwner(ownerId: string, manager: EntityManager): Promise<void> {
     // Transaction-scoped lock covers owners with zero sessions as well.
     // A hash collision only serializes unrelated owners; it cannot admit extras.

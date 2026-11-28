@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import type { ConfigType } from '@nestjs/config';
+import storageConfig from '../config/storage.config';
 import { DataSource } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { Channel } from '../channels/entities/channel.entity';
@@ -20,7 +22,9 @@ export interface VideoPersistenceTest {
   close(): Promise<void>;
 }
 
-export async function createVideoPersistenceTest(): Promise<VideoPersistenceTest> {
+export async function createVideoPersistenceTest(
+  storage?: ConfigType<typeof storageConfig>,
+): Promise<VideoPersistenceTest> {
   if (
     process.env.DB_DATABASE !== 'streamtube_test' ||
     process.env.DB_NAME !== 'streamtube_test'
@@ -55,7 +59,7 @@ export async function createVideoPersistenceTest(): Promise<VideoPersistenceTest
     }
   };
   try {
-    module = await Test.createTestingModule({
+    const builder = Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot({
           ...options,
@@ -71,7 +75,9 @@ export async function createVideoPersistenceTest(): Promise<VideoPersistenceTest
         UploadsModule,
         ProcessingOutboxModule,
       ],
-    }).compile();
+    });
+    if (storage) builder.overrideProvider(storageConfig.KEY).useValue(storage);
+    module = await builder.compile();
     return { module, dataSource: module.get(DataSource), close };
   } catch (error) {
     await close();

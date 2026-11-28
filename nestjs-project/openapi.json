@@ -438,6 +438,146 @@
           "auth"
         ]
       }
+    },
+    "/videos/upload-sessions": {
+      "post": {
+        "description": "Reserves a draft and SHA256 / COMPOSITE multipart upload for 24 hours. Bytes go directly to storage. Same owner/key/payload returns the original identity, including after interruption.",
+        "operationId": "UploadsController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "upload-clip-001",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartUploadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing upload session, same identity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadSessionResponseDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Draft and upload session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadSessionResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body or Idempotency-Key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VIDEO_NOT_FOUND: owner channel unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_CONFLICT or UPLOAD_SESSION_LIMIT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "UPLOAD_SESSION_EXPIRED: incomplete reservation expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "VIDEO_TOO_LARGE: limit is 10000000000 bytes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "STORAGE_UNAVAILABLE: retry with the same key and payload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Start a resumable video upload",
+        "tags": [
+          "videos"
+        ]
+      }
     }
   },
   "info": {
@@ -480,6 +620,69 @@
       "ResetPasswordDto": {
         "type": "object",
         "properties": {}
+      },
+      "StartUploadDto": {
+        "type": "object",
+        "properties": {
+          "originalFilename": {
+            "type": "string",
+            "description": "Original filename.",
+            "example": "clip.mp4",
+            "pattern": "\\S"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "description": "Declared bytes, maximum 10000000000 (10 GB decimal).",
+            "example": 1048576,
+            "minimum": 1,
+            "maximum": 10000000000
+          },
+          "contentType": {
+            "type": "string",
+            "description": "Informational media type; actual media is checked during processing.",
+            "example": "video/mp4",
+            "pattern": "^[^\\r\\n]+$"
+          }
+        },
+        "required": [
+          "originalFilename",
+          "sizeBytes",
+          "contentType"
+        ]
+      },
+      "UploadSessionResponseDto": {
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicId": {
+            "type": "string",
+            "example": "Abcd1234_-xy",
+            "minLength": 12,
+            "maxLength": 12
+          },
+          "uploadSessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "example": "uploading"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "videoId",
+          "publicId",
+          "uploadSessionId",
+          "status",
+          "expiresAt"
+        ]
       },
       "ApiErrorEnvelope": {
         "type": "object",

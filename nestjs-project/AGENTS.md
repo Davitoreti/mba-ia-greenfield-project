@@ -119,7 +119,8 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
-- `setupFiles: ["dotenv/config"]` — without this, `.env` is not loaded inside the Jest process. `DB_HOST`, `JWT_SECRET`, etc. fall back to undefined or to the host's `localhost`, breaking container-to-container DNS.
+- Both runners load `src/test/test-database.setup.ts` via `setupFiles` (with a path relative to each runner's `rootDir`). It loads `dotenv/config`, then pins **both** `DB_NAME` and `DB_DATABASE` to `streamtube_test` before application imports. Never replace it with plain `dotenv/config`: Compose's default database is the development database. Test data-source creation and destructive shared-table cleanup also reject other databases.
+- `maxWorkers: 1` — keeps suites serial even when a caller omits `--runInBand`; do not run the unit/integration and E2E commands concurrently because they share `streamtube_test`. Migration rollback tests provision their own temporary databases and always close/drop them, rather than altering the shared schema.
 - `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.

@@ -19,6 +19,23 @@ export class UploadSessionsService {
     private readonly sessions: UploadSessionsRepository,
   ) {}
 
+  async findReserved(
+    ownerId: string,
+    key: string,
+    fingerprint: string,
+    manager: EntityManager,
+  ): Promise<UploadSession | null> {
+    await this.sessions.lockOwner(ownerId, manager);
+    const existing = await this.sessions.findByIdempotencyKey(
+      ownerId,
+      key,
+      manager,
+    );
+    if (existing && existing.requestFingerprint !== fingerprint)
+      throw new IdempotencyConflictException();
+    return existing;
+  }
+
   async reserve(
     input: ReserveUploadSession,
     manager?: EntityManager,

@@ -21,6 +21,7 @@ export interface StorageAuthorization {
 }
 
 export interface StoragePort {
+  findMultipart(key: string): Promise<string | null>;
   initiate(key: string, contentType: string): Promise<string>;
   listParts(
     key: string,

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 3/16 completed
+**SIs:** 4/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -49,9 +49,20 @@
   - Updated: src/app.module.ts; src/channels/channels.module.ts; src/channels/entities/channel.entity.ts; src/users/entities/user.entity.ts; src/test/create-test-data-source.ts; this progress file. No commit or push performed. Stopped before SI-03.3 in default mode.
 
 ### SI-03.3 — Iniciar upload com rascunho idempotente
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 18 focused SI tests passing (8 unit, 4 PostgreSQL/MinIO integration, 6 spec-derived E2E). After the user-authorized validation follow-up, full unit/integration passed all 197 tests across 33 suites; full E2E passed all 58 tests across 4 suites. Both runners exited naturally with code 0 and no open-handles warning. Full npm run lint passed without errors or warnings; TypeScript, build and git diff --check passed. API returned HTTP 200 after restart. Global validation blockers are resolved.
+- **Observations:**
+  - User requested commit/push of SI-03.2 before resuming implementation. Commit 5b1a398 (Add transactional persistence for video uploads) was pushed successfully to origin/feature/phase-03-videos; the working tree was clean before starting SI-03.3. New SI-03.3 changes have not been committed or pushed.
+  - Implemented POST /videos/upload-sessions using the existing global JWT guard, current-user decorator, ValidationPipe and domain exception filter. Swagger documents request/header, 201/200 identity, error envelope, decimal limit and SHA256 / COMPOSITE; openapi.json includes only the new route and its schemas, preserving prior contracts. The Swagger plugin infers Number rather than integer, so sizeBytes explicitly documents integer/maximum while the service retains HTTP 413 for excess bytes.
+  - StartUploadService orchestrates public VideosService methods and upload reservation within a shared transaction. Owner advisory lock protects empty owners and idempotent draft allocation; session row lock serializes multipart activation across API instances. Same key/payload reuses durable identity, changed payload conflicts, and rejected third reservations roll back their tentative draft.
+  - Persist reservation before the external side effect. Storage failure leaves initiating state recoverable; interrupted activation retains the discoverable multipart, and retry adopts it by exact object key rather than creating another. Added paginated multipart discovery to StoragePort/S3StorageAdapter and a no-blind-retry initiation client. Recovery was verified with real MinIO and an injected failed PostgreSQL activation write; no external multipart was duplicated. This is request-driven recovery; scheduled reconciliation remains owned by SI-03.7.
+  - Context7 checked NestJS controller passthrough (current docs supplied because version 11 is not indexed), AWS SDK 3.1153.0 multipart listing and TypeORM 0.3.28 transactional manager/row locks. Installed types and real tests confirmed compatibility. Used implement, testing-guide-nestjs-project, nestjs-best-practices and typeorm skills; convention discovery and test execution were delegated as implement requires. TaskCreate/TaskUpdate remain unavailable; this 16-SI progress list is the tracking fallback.
+  - Tests use temporary migrated PostgreSQL databases and dedicated MinIO buckets. Both DB_NAME and DB_DATABASE explicitly select streamtube_test before provisioning. All generated temporary databases were removed; no development schema/data repair or migration was applied. API was restarted after build/watch output conflict; fresh compilation reported zero errors, new route registered, final GET / returned HTTP 200. Infrastructure containers remain healthy.
+  - Created: src/uploads/start-upload.service.ts; src/uploads/start-upload.exceptions.ts; src/uploads/uploads.controller.ts; src/uploads/dto/start-upload.dto.ts; src/uploads/dto/upload-session-response.dto.ts; src/uploads/start-upload.service.spec.ts; src/uploads/start-upload.integration-spec.ts; test/videos-upload-sessions-create.e2e-spec.ts. Paths are relative to nestjs-project/.
+  - Updated: src/uploads/upload-sessions.repository.ts; src/uploads/upload-sessions.service.ts; src/uploads/uploads.module.ts; src/videos/videos.service.ts; src/storage/storage.port.ts; src/storage/s3-storage.adapter.ts; src/test/video-persistence-test.ts; openapi.json; this progress file; docs/tasks/backend-test-validation-follow-up.md. New code's focused lint passes; unrelated historical lint was not changed.
+  - Completion was initially blocked by global validation debt. The user explicitly approved the separate docs/tasks/backend-test-validation-follow-up.md task; its validation fixes are now complete. Jest loads a shared setup that selects both test database variables before app imports and uses one worker; helper/cleanup guards reject unsafe databases. Migration tests now use fresh isolated databases and verify all three migrations, complete rollback including enum removal, and reapply. Executed migration files and production AuthService logic were not changed.
+  - The follow-up added src/test/test-database.setup.ts and src/test/test-database-safety.spec.ts; updated package.json, test/jest-e2e.json, backend AGENTS.md, the migration test, test datasource/Mailpit helpers, typed auth/channel/filter/config/user tests, and a typed PostgreSQL error predicate in ChannelsService. No lint rule was disabled, assertion weakened or test skipped. Focused follow-up validation passed 86 unit/integration tests, 45 auth E2E tests and 3 safety tests with external database variables deliberately set to development values; the safety-only file made no DB I/O and proved setup selected streamtube_test before imports.
+  - Final verification confirmed no generated migration/video test databases remain and API HTTP 200. No backup candidates were found in the workspace; development data recovery remains a separate open item, and no development schema/data repair or migration was performed. The API watcher was restarted after build output removal. No new commit/push was performed; stopped before SI-03.3.1 under implement's default per-SI pause. TaskCreate/TaskUpdate are unavailable, so this progress file remains the persistent task-list fallback.
 
 ### SI-03.3.1 — Consultar sessão e partes para retomada
 - **Status:** pending

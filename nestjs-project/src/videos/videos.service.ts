@@ -30,6 +30,10 @@ export class VideosService {
     private readonly generatePublicId: () => string,
   ) {}
 
+  async findById(id: string): Promise<Video | null> {
+    return this.videos.findById(id);
+  }
+
   async createDraft(
     ownerId: string,
     filename: string,

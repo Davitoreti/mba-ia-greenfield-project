@@ -3,6 +3,7 @@ import type { ConfigType } from '@nestjs/config';
 import {
   S3Client,
   CreateMultipartUploadCommand,
+  ListMultipartUploadsCommand,
   ListPartsCommand,
   UploadPartCommand,
   CompleteMultipartUploadCommand,
@@ -25,6 +26,7 @@ import { StorageError } from './storage.errors';
 @Injectable()
 export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
   private readonly client: S3Client;
+  private readonly initiationClient: S3Client;
   private readonly signingClient: S3Client;
 
   constructor(
@@ -42,6 +44,13 @@ export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
       responseChecksumValidation: 'WHEN_REQUIRED' as const,
     };
     this.client = new S3Client({ ...options, endpoint: config.endpoint });
+    // CreateMultipartUpload has no idempotency token. Recover by listing the
+    // durable object's key on the next request instead of blindly retrying POST.
+    this.initiationClient = new S3Client({
+      ...options,
+      endpoint: config.endpoint,
+      maxAttempts: 1,
+    });
     this.signingClient = new S3Client({
       ...options,
       endpoint: config.signingEndpoint,
@@ -50,12 +59,13 @@ export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
 
   onModuleDestroy(): void {
     this.client.destroy();
+    this.initiationClient.destroy();
     this.signingClient.destroy();
   }
 
   async initiate(key: string, contentType: string): Promise<string> {
     return await this.execute(async () => {
-      const result = await this.client.send(
+      const result = await this.initiationClient.send(
         new CreateMultipartUploadCommand({
           Bucket: this.config.bucket,
           Key: key,
@@ -66,6 +76,30 @@ export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
       );
       if (!result.UploadId) throw new StorageError('STORAGE_UNAVAILABLE');
       return result.UploadId;
+    });
+  }
+
+  async findMultipart(key: string): Promise<string | null> {
+    return await this.execute(async () => {
+      let keyMarker: string | undefined;
+      let uploadIdMarker: string | undefined;
+      do {
+        const page = await this.client.send(
+          new ListMultipartUploadsCommand({
+            Bucket: this.config.bucket,
+            Prefix: key,
+            KeyMarker: keyMarker,
+            UploadIdMarker: uploadIdMarker,
+          }),
+        );
+        const existing = page.Uploads?.find((upload) => upload.Key === key);
+        if (existing?.UploadId) return existing.UploadId;
+        if (!page.IsTruncated) return null;
+        keyMarker = page.NextKeyMarker;
+        uploadIdMarker = page.NextUploadIdMarker;
+        if (!keyMarker) throw new StorageError('STORAGE_UNAVAILABLE');
+      } while (keyMarker);
+      return null;
     });
   }
 

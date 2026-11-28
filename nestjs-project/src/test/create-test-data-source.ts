@@ -17,6 +17,14 @@ export function createTestDataSource(
   entities: ((new () => ObjectLiteral) | string | EntitySchema)[],
   options: TestDataSourceOptions = {},
 ): DataSource {
+  if (
+    process.env.DB_NAME !== 'streamtube_test' ||
+    process.env.DB_DATABASE !== 'streamtube_test'
+  ) {
+    throw new Error(
+      'Test data sources require DB_NAME and DB_DATABASE to select streamtube_test',
+    );
+  }
   const { synchronize = true, migrations } = options;
   return new DataSource({
     type: 'postgres',
@@ -35,6 +43,9 @@ export function createTestDataSource(
 }
 
 export async function cleanAllTables(dataSource: DataSource): Promise<void> {
+  if (dataSource.options.database !== 'streamtube_test') {
+    throw new Error('Refusing to clean a database other than streamtube_test');
+  }
   for (const table of ['processing_outbox', 'upload_sessions', 'videos']) {
     const [row] = await dataSource.query<{ present: boolean }[]>(
       'SELECT to_regclass($1) IS NOT NULL AS present',
