@@ -149,6 +149,7 @@ export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
     partNumber: number,
     checksumSHA256: string,
     expiresIn = 900,
+    deadline?: Date,
   ): Promise<StorageAuthorization> {
     if (
       !/^[A-Za-z0-9+/]{43}=$/.test(checksumSHA256) ||
@@ -158,6 +159,14 @@ export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
     )
       throw new StorageError('UPLOAD_PARTS_INVALID');
     this.validateExpiry(expiresIn);
+    const signingDate = new Date(Math.floor(Date.now() / 1000) * 1000);
+    const lifetime = deadline
+      ? Math.min(
+          expiresIn,
+          Math.floor((deadline.getTime() - signingDate.getTime()) / 1000),
+        )
+      : expiresIn;
+    this.validateExpiry(lifetime);
     return await this.execute(async () => ({
       url: await getSignedUrl(
         this.signingClient,
@@ -168,10 +177,14 @@ export class S3StorageAdapter implements StoragePort, OnModuleDestroy {
           PartNumber: partNumber,
           ChecksumSHA256: checksumSHA256,
         }),
-        { expiresIn, unhoistableHeaders: new Set(['x-amz-checksum-sha256']) },
+        {
+          expiresIn: lifetime,
+          signingDate,
+          unhoistableHeaders: new Set(['x-amz-checksum-sha256']),
+        },
       ),
       headers: { 'x-amz-checksum-sha256': checksumSHA256 },
-      expiresAt: new Date(Date.now() + expiresIn * 1000),
+      expiresAt: new Date(signingDate.getTime() + lifetime * 1000),
     }));
   }
 

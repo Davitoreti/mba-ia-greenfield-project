@@ -38,6 +38,7 @@ export interface StoragePort {
     partNumber: number,
     checksumSHA256: string,
     expiresIn?: number,
+    deadline?: Date,
   ): Promise<StorageAuthorization>;
   complete(
     key: string,

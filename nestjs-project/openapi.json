@@ -578,6 +578,233 @@
           "videos"
         ]
       }
+    },
+    "/videos/upload-sessions/{uploadSessionId}": {
+      "get": {
+        "description": "Reads persistent session identity and a page of parts received by storage, including base64 SHA-256 checksums. Follow nextPartNumberMarker until null. Other owners receive the same 404 as missing sessions.",
+        "operationId": "UploadsController_get",
+        "parameters": [
+          {
+            "name": "uploadSessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "partNumberMarker",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive part-number cursor from the preceding page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetUploadResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid session UUID or part-number cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UPLOAD_SESSION_NOT_FOUND: missing session or another owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "UPLOAD_SESSION_EXPIRED: owned session has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "STORAGE_UNAVAILABLE: parts cannot be read reliably",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Resume an owned upload session",
+        "tags": [
+          "videos"
+        ]
+      }
+    },
+    "/videos/upload-sessions/{uploadSessionId}/part-authorizations": {
+      "post": {
+        "description": "Signs distinct parts of an owned active session for at most 15 minutes, bounded by session expiry. Send bytes directly to storage with the returned checksum headers and unchanged host; browser requests omit credentials. Renewal preserves received parts and session identity.",
+        "operationId": "UploadsController_authorize",
+        "parameters": [
+          {
+            "name": "uploadSessionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuthorizePartsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorizePartsResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid UUID, distinct part numbers or canonical SHA-256 checksums",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "UPLOAD_SESSION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "UPLOAD_STATE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "UPLOAD_SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "STORAGE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Authorize or renew direct part uploads",
+        "tags": [
+          "videos"
+        ]
+      }
     }
   },
   "info": {
@@ -718,6 +945,177 @@
           "statusCode",
           "error",
           "message"
+        ]
+      },
+      "UploadPartResponseDto": {
+        "type": "object",
+        "properties": {
+          "partNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "etag": {
+            "type": "string"
+          },
+          "checksumSHA256": {
+            "type": "string",
+            "description": "Base64 SHA-256 checksum of this part."
+          }
+        },
+        "required": [
+          "partNumber",
+          "sizeBytes",
+          "etag",
+          "checksumSHA256"
+        ]
+      },
+      "GetUploadResponseDto": {
+        "type": "object",
+        "properties": {
+          "videoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicId": {
+            "type": "string",
+            "example": "Abcd1234_-xy",
+            "minLength": 12,
+            "maxLength": 12
+          },
+          "uploadSessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "example": "uploading"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UploadPartResponseDto"
+            }
+          },
+          "nextPartNumberMarker": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Exclusive cursor for the next page; null when exhausted."
+          }
+        },
+        "required": [
+          "videoId",
+          "publicId",
+          "uploadSessionId",
+          "status",
+          "expiresAt",
+          "parts",
+          "nextPartNumberMarker"
+        ]
+      },
+      "PartChecksumDto": {
+        "type": "object",
+        "properties": {
+          "partNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "checksumSHA256": {
+            "type": "string",
+            "description": "Canonical base64 SHA-256 digest of the part's bytes (32 bytes).",
+            "pattern": "^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
+          }
+        },
+        "required": [
+          "partNumber",
+          "checksumSHA256"
+        ]
+      },
+      "AuthorizePartsDto": {
+        "type": "object",
+        "properties": {
+          "partNumbers": {
+            "type": "array",
+            "description": "Distinct multipart part numbers, from 1 through 10000.",
+            "minimum": 1,
+            "maximum": 10000,
+            "minItems": 1,
+            "uniqueItems": true,
+            "maxItems": 10000,
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            }
+          },
+          "checksums": {
+            "description": "Exactly one canonical SHA-256 checksum for each requested part number.",
+            "minItems": 1,
+            "maxItems": 10000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartChecksumDto"
+            }
+          }
+        },
+        "required": [
+          "partNumbers",
+          "checksums"
+        ]
+      },
+      "PartAuthorizationDto": {
+        "type": "object",
+        "properties": {
+          "partNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "url": {
+            "type": "string",
+            "description": "Temporary direct PUT URL. Preserve the signed host; do not log this URL."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Send x-amz-checksum-sha256 exactly as returned. Browser requests omit credentials."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "At most 15 minutes and never beyond session expiry."
+          }
+        },
+        "required": [
+          "partNumber",
+          "url",
+          "headers",
+          "expiresAt"
+        ]
+      },
+      "AuthorizePartsResponseDto": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartAuthorizationDto"
+            }
+          }
+        },
+        "required": [
+          "parts"
         ]
       }
     }

@@ -8,6 +8,14 @@ import {
 
 @Injectable()
 export class UploadSessionsRepository {
+  async findOwned(
+    id: string,
+    ownerId: string,
+    manager: EntityManager,
+  ): Promise<UploadSession | null> {
+    return manager.findOneBy(UploadSession, { id, ownerId });
+  }
+
   async lockSession(
     id: string,
     manager: EntityManager,

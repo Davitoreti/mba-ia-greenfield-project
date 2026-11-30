@@ -7,6 +7,8 @@ import { VideosModule } from '../videos/videos.module';
 import { StorageModule } from '../storage/storage.module';
 import { StartUploadService } from './start-upload.service';
 import { UploadsController } from './uploads.controller';
+import { GetUploadService } from './get-upload.service';
+import { AuthorizePartsService } from './authorize-parts.service';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { UploadsController } from './uploads.controller';
     UploadSessionsRepository,
     UploadSessionsService,
     StartUploadService,
+    GetUploadService,
+    AuthorizePartsService,
   ],
   exports: [UploadSessionsService],
 })

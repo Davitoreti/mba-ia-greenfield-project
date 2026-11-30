@@ -1,8 +1,21 @@
-import { Body, Controller, Headers, Post, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiParam,
+  ApiQuery,
   ApiResponse,
   ApiTags,
   getSchemaPath,
@@ -14,12 +27,131 @@ import { ApiErrorEnvelope } from '../common/openapi/api-error-envelope.dto';
 import { StartUploadDto } from './dto/start-upload.dto';
 import { UploadSessionResponseDto } from './dto/upload-session-response.dto';
 import { StartUploadService } from './start-upload.service';
+import { GetUploadService } from './get-upload.service';
+import { GetUploadQueryDto } from './dto/get-upload-query.dto';
+import { GetUploadResponseDto } from './dto/get-upload-response.dto';
+import { AuthorizePartsDto } from './dto/authorize-parts.dto';
+import { AuthorizePartsResponseDto } from './dto/authorize-parts-response.dto';
+import { AuthorizePartsService } from './authorize-parts.service';
 
 @ApiTags('videos')
 @ApiBearerAuth('access-token')
 @Controller('videos/upload-sessions')
 export class UploadsController {
-  constructor(private readonly startUpload: StartUploadService) {}
+  constructor(
+    private readonly startUpload: StartUploadService,
+    private readonly getUpload: GetUploadService,
+    private readonly authorizeParts: AuthorizePartsService,
+  ) {}
+
+  @Post(':uploadSessionId/part-authorizations')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Authorize or renew direct part uploads',
+    description:
+      'Signs distinct parts of an owned active session for at most 15 minutes, bounded by session expiry. Send bytes directly to storage with the returned checksum headers and unchanged host; browser requests omit credentials. Renewal preserves received parts and session identity.',
+  })
+  @ApiParam({ name: 'uploadSessionId', format: 'uuid' })
+  @ApiResponse({ status: 200, type: AuthorizePartsResponseDto })
+  @ApiResponse({
+    status: 400,
+    description:
+      'Invalid UUID, distinct part numbers or canonical SHA-256 checksums',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'UPLOAD_SESSION_NOT_FOUND',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'UPLOAD_STATE_CONFLICT',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 410,
+    description: 'UPLOAD_SESSION_EXPIRED',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'STORAGE_UNAVAILABLE',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async authorize(
+    @CurrentUser() user: JwtPayload,
+    @Param('uploadSessionId', new ParseUUIDPipe()) uploadSessionId: string,
+    @Body() body: AuthorizePartsDto,
+  ): Promise<AuthorizePartsResponseDto> {
+    return this.authorizeParts.authorize(user.sub, uploadSessionId, body);
+  }
+
+  @Get(':uploadSessionId')
+  @ApiOperation({
+    summary: 'Resume an owned upload session',
+    description:
+      'Reads persistent session identity and a page of parts received by storage, including base64 SHA-256 checksums. Follow nextPartNumberMarker until null. Other owners receive the same 404 as missing sessions.',
+  })
+  @ApiParam({ name: 'uploadSessionId', format: 'uuid' })
+  @ApiQuery({
+    name: 'partNumberMarker',
+    required: false,
+    schema: { type: 'integer', minimum: 0, maximum: 10000 },
+    description: 'Exclusive part-number cursor from the preceding page.',
+  })
+  @ApiResponse({ status: 200, type: GetUploadResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid session UUID or part-number cursor',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'UPLOAD_SESSION_NOT_FOUND: missing session or another owner',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 410,
+    description: 'UPLOAD_SESSION_EXPIRED: owned session has expired',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'STORAGE_UNAVAILABLE: parts cannot be read reliably',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async get(
+    @CurrentUser() user: JwtPayload,
+    @Param('uploadSessionId', new ParseUUIDPipe()) uploadSessionId: string,
+    @Query() query: GetUploadQueryDto,
+  ): Promise<GetUploadResponseDto> {
+    return this.getUpload.get(
+      user.sub,
+      uploadSessionId,
+      query.partNumberMarker,
+    );
+  }
 
   @Post()
   @ApiOperation({
