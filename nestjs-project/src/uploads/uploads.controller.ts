@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
@@ -33,6 +34,7 @@ import { GetUploadResponseDto } from './dto/get-upload-response.dto';
 import { AuthorizePartsDto } from './dto/authorize-parts.dto';
 import { AuthorizePartsResponseDto } from './dto/authorize-parts-response.dto';
 import { AuthorizePartsService } from './authorize-parts.service';
+import { AbortUploadService } from './abort-upload.service';
 
 @ApiTags('videos')
 @ApiBearerAuth('access-token')
@@ -42,7 +44,57 @@ export class UploadsController {
     private readonly startUpload: StartUploadService,
     private readonly getUpload: GetUploadService,
     private readonly authorizeParts: AuthorizePartsService,
+    private readonly abortUpload: AbortUploadService,
   ) {}
+
+  @Delete(':uploadSessionId')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Abort an owned upload session',
+    description:
+      'Persists cancellation before removing pending multipart data. Repeated aborts are safe and preserve the draft. A completion already claimed cannot be cancelled. Storage failures retain durable cleanup intent for retry.',
+  })
+  @ApiParam({ name: 'uploadSessionId', format: 'uuid' })
+  @ApiResponse({
+    status: 204,
+    description: 'Multipart removed; draft preserved',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid UUID',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'UPLOAD_SESSION_NOT_FOUND',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'UPLOAD_STATE_CONFLICT',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'STORAGE_UNAVAILABLE',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async abort(
+    @CurrentUser() user: JwtPayload,
+    @Param('uploadSessionId', new ParseUUIDPipe()) uploadSessionId: string,
+  ): Promise<void> {
+    await this.abortUpload.abort(user.sub, uploadSessionId);
+  }
 
   @Post(':uploadSessionId/part-authorizations')
   @HttpCode(200)

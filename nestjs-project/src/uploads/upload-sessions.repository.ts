@@ -8,6 +8,32 @@ import {
 
 @Injectable()
 export class UploadSessionsRepository {
+  async lockOwned(
+    id: string,
+    ownerId: string,
+    manager: EntityManager,
+  ): Promise<UploadSession | null> {
+    return manager.findOne(UploadSession, {
+      where: { id, ownerId },
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
+
+  async markAborted(id: string, manager: EntityManager): Promise<void> {
+    await manager.update(UploadSession, { id }, { status: 'aborted' });
+  }
+
+  async clearAbortedMultipart(
+    id: string,
+    manager: EntityManager,
+  ): Promise<void> {
+    await manager.update(
+      UploadSession,
+      { id, status: 'aborted' },
+      { storageUploadId: null },
+    );
+  }
+
   async findOwned(
     id: string,
     ownerId: string,

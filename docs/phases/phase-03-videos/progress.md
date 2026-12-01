@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 6/16 completed
+**SIs:** 7/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -84,9 +84,15 @@
   - Tests explicitly selected both DB_NAME and DB_DATABASE as streamtube_test and used isolated migrated databases and MinIO buckets. Read-only pg_database verification found no remaining streamtube_test_si032_* databases. No development schema/data mutation or migration was performed. Non-failing Node localstorage-file and pg concurrent client.query() warnings remain observations outside this SI. TaskCreate/TaskUpdate remain unavailable; this 16-SI progress list is the tracking fallback. No commit/push performed; stopped before SI-03.3.3 under implement's default per-SI pause.
 
 ### SI-03.3.3 — Abortar sessão sem apagar o rascunho
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 19 focused tests passing (10 unit, 4 PostgreSQL/MinIO integration, 5 spec-derived HTTP E2E), delegated inside nestjs-api. Full unit/integration: 39 suites / 250 tests; full E2E: 7 suites / 75 tests, both natural exit 0. TypeScript, full lint, build and git diff --check passed. Restarted API compiled with zero errors, mapped DELETE, returned GET / 200 Hello World! and unauthenticated DELETE 401.
+- **Observations:**
+  - Resumed on clean feature/phase-03-videos with 6/16 SIs complete; Compose services healthy and dependencies installed. Modern test-spec preflight passed. Applied implement, testing-guide-nestjs-project, nestjs-best-practices and typeorm skills plus scoped rules. Context7 supplied version-matched TypeORM 0.3.28 transaction/locking documentation. Convention exploration and test execution were delegated; implementation remained sequential.
+  - AbortUploadService locks the owner-scoped session using the same PostgreSQL row lock as initiation. completing/completed return UPLOAD_STATE_CONFLICT without touching storage; other disposable session states transition to aborted. Commit precedes multipart discovery/abort. Missing and foreign sessions share UPLOAD_SESSION_NOT_FOUND. The video draft and processing outbox are never changed by abort.
+  - aborted plus objectKey/storageUploadId is durable cleanup intent. Provider failure returns sanitized STORAGE_UNAVAILABLE and retains the identifier; successful cleanup clears it. Repeated abort tolerates an absent multipart. Key discovery handles initiating orphans whose identifier never committed, including aborted sessions with null identifiers. SI-03.7 must retain this discovery behavior because null alone cannot distinguish successful cleanup from an initiating orphan; reconciliation was not implemented ahead of its SI.
+  - Tests prove real uploaded-part removal, repeated/concurrent aborts, fresh DI after cleanup, exact draft preservation, row-lock availability during injected transient storage failure and successful retry, orphan discovery, competing completion claim, ownership hiding and auth/UUID wiring. Accepted-original E2E completes real SHA256/COMPOSITE multipart storage, seeds accepted persistence/outbox state, then proves DELETE 409 preserves downloadable bytes and the durable processing event.
+  - Created src/uploads/abort-upload.service.ts, src/uploads/abort-upload.service.spec.ts, src/uploads/abort-upload.integration-spec.ts and test/videos-upload-sessions-abort.e2e-spec.ts. Updated src/uploads/upload-sessions.repository.ts, src/uploads/uploads.controller.ts, src/uploads/uploads.module.ts and openapi.json (paths relative to nestjs-project/). Merged only DELETE; all existing OpenAPI operation/schema values were verified unchanged.
+  - Both runners explicitly selected DB_NAME=streamtube_test and DB_DATABASE=streamtube_test, with migrated disposable databases and isolated buckets. Read-only pg_database check confirmed no disposable streamtube_test_si032_* databases remain. No development schema/data mutation or migration occurred. Non-failing baseline localstorage-file and concurrent pg client.query warnings remain out of scope. TaskCreate/TaskUpdate are unavailable; this persistent 16-SI list remains the fallback. No commit/push performed; stopped before SI-03.4 under implement default mode.
 
 ### SI-03.4 — Concluir upload e registrar intenção durável
 - **Status:** pending

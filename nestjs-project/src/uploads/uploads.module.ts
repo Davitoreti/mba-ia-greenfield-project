@@ -9,6 +9,7 @@ import { StartUploadService } from './start-upload.service';
 import { UploadsController } from './uploads.controller';
 import { GetUploadService } from './get-upload.service';
 import { AuthorizePartsService } from './authorize-parts.service';
+import { AbortUploadService } from './abort-upload.service';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { AuthorizePartsService } from './authorize-parts.service';
     StartUploadService,
     GetUploadService,
     AuthorizePartsService,
+    AbortUploadService,
   ],
   exports: [UploadSessionsService],
 })
