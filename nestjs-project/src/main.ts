@@ -13,6 +13,7 @@ import { configureUploadControlBodyParser } from './uploads/upload-control-body-
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.enableShutdownHooks();
   configureUploadControlBodyParser(app);
   const configService = app.get(ConfigService);
   const port = configService.get<number>('app.port') ?? 3000;

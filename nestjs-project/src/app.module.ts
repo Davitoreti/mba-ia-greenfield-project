@@ -16,6 +16,7 @@ import { envValidationSchema } from './config/env.validation';
 import { VideosModule } from './videos/videos.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { ProcessingOutboxModule } from './processing-outbox/processing-outbox.module';
+import { OutboxRelayModule } from './processing-outbox/outbox-relay.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { ProcessingOutboxModule } from './processing-outbox/processing-outbox.mo
     VideosModule,
     UploadsModule,
     ProcessingOutboxModule,
+    OutboxRelayModule,
   ],
   controllers: [AppController],
   providers: [AppService],

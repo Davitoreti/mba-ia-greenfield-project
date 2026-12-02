@@ -7,6 +7,8 @@ import {
 } from 'node:net';
 import { UploadPartCommand } from '@aws-sdk/client-s3';
 import { Test } from '@nestjs/testing';
+import { getQueueToken } from '@nestjs/bullmq';
+import type { Queue } from 'bullmq';
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -35,6 +37,8 @@ import {
 import { UploadSession } from '../src/uploads/entities/upload-session.entity';
 import { Video } from '../src/videos/entities/video.entity';
 import { ProcessingOutbox } from '../src/processing-outbox/entities/processing-outbox.entity';
+import { OutboxRelayService } from '../src/processing-outbox/outbox-relay.service';
+import { VIDEO_PROCESSING_QUEUE } from '../src/queues/queues.constants';
 import type { CompleteUploadDto } from '../src/uploads/dto/complete-upload.dto';
 import type { UploadSessionResponseDto } from '../src/uploads/dto/upload-session-response.dto';
 import { configureUploadControlBodyParser } from '../src/uploads/upload-control-body-parser';
@@ -127,7 +131,16 @@ describe('videos-upload-sessions-completion', () => {
   });
   afterAll(async () => {
     try {
-      if (app) await app.close();
+      if (app) {
+        try {
+          await app.get(OutboxRelayService).beforeApplicationShutdown();
+          await app
+            .get<Queue>(getQueueToken(VIDEO_PROCESSING_QUEUE))
+            .obliterate({ force: true });
+        } finally {
+          await app.close();
+        }
+      }
     } finally {
       try {
         if (redisGateway?.listening) await closeRedisGateway();
