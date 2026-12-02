@@ -8,6 +8,38 @@ import {
 
 @Injectable()
 export class UploadSessionsRepository {
+  async claimCompletion(
+    id: string,
+    checksumValue: string,
+    manager: EntityManager,
+  ): Promise<void> {
+    await manager.update(
+      UploadSession,
+      { id },
+      { status: 'completing', checksumValue },
+    );
+  }
+
+  async finishCompletion(id: string, manager: EntityManager): Promise<void> {
+    await manager.update(
+      UploadSession,
+      { id },
+      { status: 'completed', completedAt: new Date() },
+    );
+  }
+
+  async rejectCompletion(
+    id: string,
+    checksumValue: string,
+    manager: EntityManager,
+  ): Promise<void> {
+    await manager.update(
+      UploadSession,
+      { id, status: 'completing', checksumValue },
+      { status: 'rejected' },
+    );
+  }
+
   async lockOwned(
     id: string,
     ownerId: string,

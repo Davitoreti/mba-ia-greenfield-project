@@ -35,6 +35,9 @@ import { AuthorizePartsDto } from './dto/authorize-parts.dto';
 import { AuthorizePartsResponseDto } from './dto/authorize-parts-response.dto';
 import { AuthorizePartsService } from './authorize-parts.service';
 import { AbortUploadService } from './abort-upload.service';
+import { CompleteUploadService } from './complete-upload.service';
+import { CompleteUploadDto } from './dto/complete-upload.dto';
+import { CompleteUploadResponseDto } from './dto/complete-upload-response.dto';
 
 @ApiTags('videos')
 @ApiBearerAuth('access-token')
@@ -45,7 +48,78 @@ export class UploadsController {
     private readonly getUpload: GetUploadService,
     private readonly authorizeParts: AuthorizePartsService,
     private readonly abortUpload: AbortUploadService,
+    private readonly completeUpload: CompleteUploadService,
   ) {}
+
+  @Post(':uploadSessionId/completion')
+  @HttpCode(202)
+  @ApiOperation({
+    summary: 'Complete an owned multipart upload',
+    description:
+      'Verifies provider parts, SHA256 COMPOSITE and actual size before atomically accepting the original and recording a durable processing intention. Redis is not required. Repeating completion preserves identity; ready results return 200.',
+  })
+  @ApiParam({ name: 'uploadSessionId', format: 'uuid' })
+  @ApiResponse({ status: 202, type: CompleteUploadResponseDto })
+  @ApiResponse({ status: 200, type: CompleteUploadResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation or UPLOAD_PARTS_INVALID',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'UPLOAD_SESSION_NOT_FOUND',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'UPLOAD_STATE_CONFLICT',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 410,
+    description: 'UPLOAD_SESSION_EXPIRED',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 413,
+    description: 'VIDEO_TOO_LARGE',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 422,
+    description: 'UPLOAD_INTEGRITY_MISMATCH',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'STORAGE_UNAVAILABLE',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async complete(
+    @CurrentUser() user: JwtPayload,
+    @Param('uploadSessionId', new ParseUUIDPipe()) uploadSessionId: string,
+    @Body() body: CompleteUploadDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<CompleteUploadResponseDto> {
+    const result = await this.completeUpload.complete(
+      user.sub,
+      uploadSessionId,
+      body,
+    );
+    response.status(result.status === 'ready' ? 200 : 202);
+    return result;
+  }
 
   @Delete(':uploadSessionId')
   @HttpCode(204)

@@ -30,8 +30,25 @@ export class VideosService {
     private readonly generatePublicId: () => string,
   ) {}
 
-  async findById(id: string): Promise<Video | null> {
-    return this.videos.findById(id);
+  async findById(id: string, manager?: EntityManager): Promise<Video | null> {
+    return this.videos.findById(id, manager);
+  }
+
+  async acceptOriginal(
+    id: string,
+    processingVersion: number,
+    objectKey: string,
+    sizeBytes: string,
+    manager: EntityManager,
+  ): Promise<void> {
+    const changed = await this.videos.acceptOriginal(
+      id,
+      processingVersion,
+      objectKey,
+      sizeBytes,
+      manager,
+    );
+    if (!changed) throw new VideoStateConflictException();
   }
 
   async createDraft(

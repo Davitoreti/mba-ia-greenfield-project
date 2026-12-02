@@ -10,12 +10,15 @@ import { UploadsController } from './uploads.controller';
 import { GetUploadService } from './get-upload.service';
 import { AuthorizePartsService } from './authorize-parts.service';
 import { AbortUploadService } from './abort-upload.service';
+import { CompleteUploadService } from './complete-upload.service';
+import { ProcessingOutboxModule } from '../processing-outbox/processing-outbox.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([UploadSession]),
     VideosModule,
     StorageModule,
+    ProcessingOutboxModule,
   ],
   controllers: [UploadsController],
   providers: [
@@ -25,6 +28,7 @@ import { AbortUploadService } from './abort-upload.service';
     GetUploadService,
     AuthorizePartsService,
     AbortUploadService,
+    CompleteUploadService,
   ],
   exports: [UploadSessionsService],
 })

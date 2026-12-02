@@ -9,9 +9,11 @@ import { ValidationExceptionFilter } from './common/filters/validation-exception
 import swaggerConfig from './config/swagger.config';
 import { buildSwaggerDocument } from './swagger/swagger-document';
 import swaggerMetadata from './metadata.js';
+import { configureUploadControlBodyParser } from './uploads/upload-control-body-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  configureUploadControlBodyParser(app);
   const configService = app.get(ConfigService);
   const port = configService.get<number>('app.port') ?? 3000;
 

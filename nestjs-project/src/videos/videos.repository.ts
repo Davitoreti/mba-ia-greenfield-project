@@ -7,6 +7,25 @@ import type { TechnicalStatus } from './video.types';
 export class VideosRepository {
   constructor(private readonly dataSource: DataSource) {}
 
+  async acceptOriginal(
+    id: string,
+    processingVersion: number,
+    objectKey: string,
+    sizeBytes: string,
+    manager: EntityManager,
+  ): Promise<boolean> {
+    const result = await manager.update(
+      Video,
+      { id, processingVersion, technicalStatus: 'uploading' },
+      {
+        technicalStatus: 'processing',
+        originalObjectKey: objectKey,
+        sizeBytes,
+      },
+    );
+    return result.affected === 1;
+  }
+
   async insertDraft(
     channelId: string,
     originalFilename: string,

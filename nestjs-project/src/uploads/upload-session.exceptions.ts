@@ -18,6 +18,16 @@ export class UploadPartsInvalidException extends DomainException {
   }
 }
 
+export class UploadIntegrityMismatchException extends DomainException {
+  constructor() {
+    super(
+      'UPLOAD_INTEGRITY_MISMATCH',
+      422,
+      'Upload integrity verification failed',
+    );
+  }
+}
+
 export class UploadSessionLimitException extends DomainException {
   constructor() {
     super('UPLOAD_SESSION_LIMIT', 409, 'Active upload session limit reached');
