@@ -47,10 +47,11 @@ export class ProcessingQueueService implements BeforeApplicationShutdown {
   async beforeApplicationShutdown(): Promise<void> {
     this.stopping = true;
     await Promise.allSettled([...this.pending]);
-    // BullMQ's disconnect waits for an end event that an already closed
-    // reconnecting socket may never emit. Drain first, then use the client's
-    // immediate disconnect to cancel reconnects before BullModule closes it.
+    // Let an in-progress connection attempt finish and stop at its next failure.
+    // Disconnecting an already closed socket can leave ioredis reconnecting,
+    // causing BullMQ's subsequent QUIT to remain in the offline queue.
     const client = await this.queue.client;
-    client.disconnect();
+    client.options.retryStrategy = () => null;
+    await this.queue.close();
   }
 }

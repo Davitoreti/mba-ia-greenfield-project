@@ -13,8 +13,11 @@ import { VIDEO_PROCESSING_QUEUE } from '../queues/queues.constants';
 import { PROCESSING_REQUESTED } from '../processing-outbox/entities/processing-outbox.entity';
 
 describe('ProcessingQueueModule', () => {
-  it('drains an in-flight enqueue and rejects new publications before disconnecting', async () => {
-    const disconnect = jest.fn();
+  it('drains an in-flight enqueue and rejects new publications before closing', async () => {
+    const close = jest.fn();
+    const client = {
+      options: { retryStrategy: (attempt: number): number | null => attempt },
+    };
     let confirm!: () => void;
     const queue = Object.assign(new EventEmitter(), {
       add: jest.fn(
@@ -23,8 +26,8 @@ describe('ProcessingQueueModule', () => {
             confirm = resolve;
           }),
       ),
-      disconnect,
-      client: Promise.resolve({ disconnect }),
+      close,
+      client: Promise.resolve(client),
     });
     const module = await Test.createTestingModule({
       providers: [
@@ -41,22 +44,24 @@ describe('ProcessingQueueModule', () => {
       };
       const publication = publisher.publish(payload);
       const shutdown = publisher.beforeApplicationShutdown();
-      expect(queue.disconnect).not.toHaveBeenCalled();
+      expect(queue.close).not.toHaveBeenCalled();
       await expect(publisher.publish(payload)).rejects.toThrow('shutting down');
       confirm();
       await publication;
       await shutdown;
-      expect(queue.disconnect).toHaveBeenCalledTimes(1);
+      expect(client.options.retryStrategy(1)).toBeNull();
+      expect(queue.close).toHaveBeenCalledTimes(1);
     } finally {
       await module.close();
     }
   });
 
   it('resolves the publisher with domain config, bounded producer retries and no consumer', async () => {
-    const disconnect = jest.fn();
+    const close = jest.fn();
     const queue = Object.assign(new EventEmitter(), {
       add: jest.fn(),
-      client: Promise.resolve({ disconnect }),
+      close,
+      client: Promise.resolve({ options: {} }),
     });
     const config = {
       host: 'redis',
@@ -89,6 +94,12 @@ describe('ProcessingQueueModule', () => {
           commandTimeout: 5000,
         },
       });
+      const connection = options.connection;
+      if (!connection || !('retryStrategy' in connection)) {
+        throw new Error('Producer retry strategy is missing');
+      }
+      expect(connection.retryStrategy?.(1)).toBe(100);
+      expect(connection.retryStrategy?.(100)).toBe(1000);
       const payload = {
         eventId: '8e6efb14-3479-491a-9244-8add53e2f059',
         videoId: 'video',

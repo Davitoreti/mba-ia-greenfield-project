@@ -5,6 +5,7 @@ import queueConfig from './config/queue.config';
 import processingConfig from './config/processing.config';
 import { mediaEnvValidationSchema } from './config/media-env.validation';
 import { QueuesModule } from './queues/queues.module';
+import { VideoProcessingModule } from './video-processing/video-processing.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { QueuesModule } from './queues/queues.module';
       validationOptions: { allowUnknown: true, abortEarly: false },
     }),
     QueuesModule,
+    VideoProcessingModule,
   ],
 })
 export class VideoWorkerModule {}

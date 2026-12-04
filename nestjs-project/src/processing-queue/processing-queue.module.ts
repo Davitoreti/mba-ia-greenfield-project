@@ -21,6 +21,7 @@ import { ProcessingQueueService } from './processing-queue.service';
           enableOfflineQueue: true,
           connectTimeout: 2000,
           commandTimeout: 5000,
+          retryStrategy: (attempt: number) => Math.min(attempt * 100, 1000),
         },
       }),
     }),
