@@ -23,9 +23,13 @@ docker compose exec minio curl --fail --silent http://minio:9000/minio/health/re
 docker compose logs video-worker
 ```
 
-`nestjs-api` continua sendo o container de desenvolvimento: não inicia o servidor HTTP automaticamente. Para servir a API, executar `docker compose exec nestjs-api npm run start:dev` somente quando solicitado. O worker usa `NestFactory.createApplicationContext`, sem controllers nem socket HTTP. Os logs de bootstrap confirmam as versões de FFmpeg/ffprobe, os encoders `libx264`/`aac` e uma consulta real à fila. Neste SI ainda não há consumidor de jobs; ele será entregue no SI-03.5.1.
+`nestjs-api` continua sendo o container de desenvolvimento: não inicia o servidor HTTP automaticamente. Para servir a API, executar `docker compose exec nestjs-api npm run start:dev` somente quando solicitado. O worker usa `NestFactory.createApplicationContext`, sem controllers nem socket HTTP. Os logs de bootstrap confirmam as versões de FFmpeg/ffprobe, os encoders `libx264`/`aac` e uma consulta real à fila. O consumidor `VideoProcessor` processa a fila com concorrência um; requer as migrations aplicadas ao banco configurado por `DB_HOST=db` e `DB_NAME`.
 
-O healthcheck do worker verifica que o PID registrado após o bootstrap continua vivo. A saúde corrente do Redis é observada pelo healthcheck separado do serviço Redis. Esse sinal não afirma que um vídeo já pode ser processado. MinIO possui healthcheck HTTP próprio. O worker aguarda MinIO e Redis saudáveis no Compose.
+O healthcheck do worker verifica que o PID registrado após o bootstrap continua vivo. A saúde corrente do Redis é observada pelo healthcheck separado do serviço Redis. Esse sinal não afirma que um vídeo já pode ser processado. MinIO possui healthcheck HTTP próprio. O worker aguarda PostgreSQL, MinIO e Redis saudáveis no Compose.
+
+O consumidor recarrega o vídeo e a geração antes de executar mídia. Um advisory lock de sessão PostgreSQL, em conexão dedicada, serializa efeitos por vídeo sem abrir transação durante storage/FFmpeg; a perda dessa conexão cancela a execução. A finalização compara estado `processing` e geração, persiste metadados e ambas as chaves somente após upload dos artefatos e preserva `editorialStatus=draft`. Jobs obsoletos ou já concluídos não alteram o vídeo. Disputas pelo lock adiam o job sem consumir tentativa de falha.
+
+Falhas transitórias usam até três tentativas totais, com backoff exponencial de 1 e 2 segundos; execuções interrompidas também consomem esse orçamento. Mídia inválida e limites de recursos são definitivos. Erros persistidos e mensagens de falha da fila são sanitizados. O encerramento gracioso drena o job ativo antes de fechar PostgreSQL; se exceder os 30 segundos de tolerância do Compose, a morte do processo libera o lock e o BullMQ recupera o job interrompido. Temporários deixados por morte abrupta serão tratados pela reconciliação de SI-03.7.
 
 ## Rede e persistência
 

@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 10/16 completed
+**SIs:** 11/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -138,9 +138,16 @@
   - Follow-up outside this SI: the unchanged dependency tree emitted npm audit findings during image build (64 including dev dependencies, 39 after production pruning); dependency investigation/remediation is a separate task, and no npm audit fix or dependency upgrade was applied. The existing development-schema recovery follow-up remains separate; no development migration/reset, commit or push was performed.
 
 ### SI-03.5.1 — Consumir jobs com idempotência e estado persistido
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 17 focused tests across video-processor.spec.ts and video-worker.integration-spec.ts passed via the test subagent. Full backend regression passed sequentially inside nestjs-api with DB_NAME=streamtube_test and DB_DATABASE=streamtube_test: 322 unit/integration tests across 49 suites and 83 HTTP E2E tests across 8 suites, both exit 0 naturally without retained-handle warnings. Full TypeScript, npm run lint, focused Prettier check, application build, final worker image build, Compose configuration and git diff --check passed.
+- **Observations:**
+  - 2026-12-07: resumed on clean feature/phase-03-videos from 10/16 completed. All eight referenced specs exist and passed the modern-plan timestamp preflight. Compose infrastructure/worker were healthy and dependencies available in nestjs-api. Applied implement, testing-guide-nestjs-project, nestjs-best-practices and typeorm plus matching rules. TaskCreate/TaskUpdate remain unavailable; preserved this individual 16-SI persistent list. Convention discovery and test execution were delegated; implementation remained sequential. Stopped before SI-03.6; no commit or push.
+  - Added VideoConsumerModule and @Processor/WorkerHost VideoProcessor only to the standalone worker. Concurrency remains one; existing producer configuration supplies three attempts and exponential backoff. Invalid media/resource limits are permanent; transient failures retry with sanitized queue/persisted messages. Stalled executions count against the three-attempt media budget; BullMQ stalled exhaustion persists a final error through the failed event handler. No HTTP routes or OpenAPI contracts changed.
+  - VideoProcessingStateService belongs to VideosModule and owns all processing persistence. A dedicated QueryRunner holds a PostgreSQL session advisory lock per video, without an SQL transaction during media/storage work; lock-connection errors abort the media signal. State/version are reloaded before execution, and final writes compare processing status and generation. Obsolete/completed jobs are no-ops; lock contention delays rather than fails the competing job. Ready stores both private artifact keys, metadata and duration only after MediaArtifactsService completes, preserving draft. The consumer drains active work on module destruction before database shutdown.
+  - Added database configuration/related entity metadata to VideoWorkerModule and DB_HOST=db credentials plus healthy-db dependency to Compose. Updated worker bootstrap log and docs/video-infrastructure.md. No new dependency or migration was needed. Context7 supplied BullMQ 5.81.5 references; Nest integration and TypeORM documentation were current rather than indexed to installed @nestjs/bullmq 11.0.5 / TypeORM 0.3.28. Cross-checked installed declarations, including QueryRunner.query without a generic parameter, and exercised production module wiring against real PostgreSQL/Redis/MinIO/FFmpeg.
+  - Real integration tests provision and clean an isolated migrated database, randomly named private bucket, queue prefix and temporary directory. Verified ready/private artifacts, duplicate/stale jobs, session lock contention without idle-in-transaction, generation fencing, three transient attempts and immediate invalid-media rejection. A separate OS process runs the production worker module and real media; SIGKILL after artifact upload but before ready releases its PostgreSQL session and BullMQ subsequently recovers the active job to ready/draft. Abrupt-death temporary/orphan reconciliation remains SI-03.7.
+  - Two focused test fix attempts were needed: first made child bootstrap diagnostics observable, allowed 60 seconds for ts-node startup on the bind mount and kept an independent queue client available for cleanup; second fixed a stale Job snapshot race by reloading the job after observing its terminal Redis state. Assertions and retry limits were preserved; no skips or weakened tests. Static validation also corrected explicit callback this typing and a require-await lint violation. Full runners emitted existing Node localstorage/pg concurrency warnings; completion E2E intentionally logged its controlled database failure while passing.
+  - Final worker image was built successfully but the existing Compose worker container was not recreated; runtime behavior was validated in isolated tests, not deployed against development data. No development migration/reset or new API process was performed. The unchanged production dependency audit findings remain the separate follow-up already recorded in SI-03.5. Browser playback and the 10GB trial remain later work; phase-level final verification still occurs after all SIs.
 
 ### SI-03.6 — Consultar estado técnico e preparar entrega autorizada
 - **Status:** pending

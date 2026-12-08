@@ -92,10 +92,18 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
-    environment: *media-environment
+    environment:
+      <<: *media-environment
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USERNAME: ${DB_USERNAME:-streamtube}
+      DB_PASSWORD: ${DB_PASSWORD:-streamtube}
+      DB_NAME: ${DB_NAME:-streamtube}
     volumes:
       - worker-temp:/var/tmp/streamtube
     depends_on:
+      db:
+        condition: service_healthy
       redis:
         condition: service_healthy
       minio:

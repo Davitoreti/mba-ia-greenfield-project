@@ -6,17 +6,19 @@ import { Video } from './entities/video.entity';
 import { PUBLIC_ID_GENERATOR } from './video.types';
 import { VideosRepository } from './videos.repository';
 import { VideosService } from './videos.service';
+import { VideoProcessingStateService } from './video-processing-state.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Video]), ChannelsModule],
   providers: [
     VideosRepository,
     VideosService,
+    VideoProcessingStateService,
     {
       provide: PUBLIC_ID_GENERATOR,
       useValue: () => randomBytes(9).toString('base64url'),
     },
   ],
-  exports: [VideosService],
+  exports: [VideosService, VideoProcessingStateService],
 })
 export class VideosModule {}

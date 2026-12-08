@@ -50,7 +50,7 @@ async function bootstrap(): Promise<void> {
     logger.log(ffprobe.stdout.split('\n')[0]);
     logger.log('H.264 (libx264) and AAC encoders available');
     logger.log(
-      `Infrastructure ready; concurrency=${config.concurrency}, threads=${config.threads}, timeoutMs=${config.timeoutMs}, temporaryBudgetBytes=${config.temporaryBudgetBytes}. No HTTP listener. Job consumer is delivered in SI-03.5.1.`,
+      `Worker ready; concurrency=${config.concurrency}, threads=${config.threads}, timeoutMs=${config.timeoutMs}, temporaryBudgetBytes=${config.temporaryBudgetBytes}. No HTTP listener.`,
     );
   } catch (error) {
     await app.close();
