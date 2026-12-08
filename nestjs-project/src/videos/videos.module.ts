@@ -7,18 +7,28 @@ import { PUBLIC_ID_GENERATOR } from './video.types';
 import { VideosRepository } from './videos.repository';
 import { VideosService } from './videos.service';
 import { VideoProcessingStateService } from './video-processing-state.service';
+import { StorageModule } from '../storage/storage.module';
+import { VideoStatusService } from './video-status.service';
+import { VideoDeliveryService } from './video-delivery.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Video]), ChannelsModule],
+  imports: [TypeOrmModule.forFeature([Video]), ChannelsModule, StorageModule],
   providers: [
     VideosRepository,
     VideosService,
     VideoProcessingStateService,
+    VideoStatusService,
+    VideoDeliveryService,
     {
       provide: PUBLIC_ID_GENERATOR,
       useValue: () => randomBytes(9).toString('base64url'),
     },
   ],
-  exports: [VideosService, VideoProcessingStateService],
+  exports: [
+    VideosService,
+    VideoProcessingStateService,
+    VideoStatusService,
+    VideoDeliveryService,
+  ],
 })
 export class VideosModule {}

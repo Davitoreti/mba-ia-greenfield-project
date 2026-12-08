@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 11/16 completed
+**SIs:** 12/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -150,9 +150,17 @@
   - Final worker image was built successfully but the existing Compose worker container was not recreated; runtime behavior was validated in isolated tests, not deployed against development data. No development migration/reset or new API process was performed. The unchanged production dependency audit findings remain the separate follow-up already recorded in SI-03.5. Browser playback and the 10GB trial remain later work; phase-level final verification still occurs after all SIs.
 
 ### SI-03.6 — Consultar estado técnico e preparar entrega autorizada
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 33 focused tests passed (29 unit/integration and 4 HTTP E2E). Full backend regression passed sequentially inside nestjs-api with DB_NAME=streamtube_test and DB_DATABASE=streamtube_test: 351 unit/integration tests across 52 suites and 87 E2E tests across 9 suites. Full E2E passed with --runInBand --testTimeout=30000, exit 0; the default 5-second run failed during the previous completion suite's beforeAll and is not recorded as passing. Full TypeScript, full lint without automatic fixes, application build, source formatting and git diff --check passed.
+- **Observations:**
+  - 2026-12-08: resumed on clean feature/phase-03-videos from 11/16 completed. Backend dependencies and all eight modern-plan test specs were present; no pending/missing/stale markers. Applied implement, testing-guide-nestjs-project, nestjs-best-practices and typeorm with matching scoped rules. TaskCreate/TaskUpdate are unavailable; this existing individual 16-SI list remains the persistent tracking fallback. Convention exploration and test execution were delegated; implementation remained sequential. Stopped before SI-03.6.1; no commit or push.
+  - Added channel-scoped publicId lookup through the existing ChannelOwnershipService, with indistinguishable VIDEO_NOT_FOUND for missing/foreign videos. GET /videos/:publicId/processing returns persisted technical status, projected technical metadata including duration/decimal byte count, nullable fields and allowlisted error codes/messages/retryable, without internal keys or artificial progress. VideosHttpModule keeps the controller out of the reusable worker module; global authentication and inherited error envelopes remain in effect.
+  - VideoDeliveryService reauthorizes ownership and checks ready state, persisted artifact prerequisites and the requested object's existence before each short-lived storage capability. Original, playback and thumbnail reads use the existing StoragePort with 900-second expiry; original delivery uses the adapter's sanitized attachment filename. Added VIDEO_NOT_READY for unavailable artifacts. Playback/download HTTP endpoints remain their later SIs.
+  - Real PostgreSQL/MinIO/FFmpeg fixtures produced private media and thumbnails through MediaArtifactsService and persisted results through VideoProcessingStateService. Tests verified metadata through a fresh database connection and a restarted AppModule, historical error sanitization, anonymous/foreign access, pending states, valid private artifact capabilities, unsigned-read rejection, attachment disposition and expiry configuration. Test fixtures use isolated migrated databases, random buckets, a random E2E queue prefix and temporary directories, with cleanup; no development migration/reset or data changes were performed.
+  - Context7 served TypeORM 0.3.28 documentation exactly; NestJS 11 documentation was not indexed and current documentation was served instead. Cross-checked existing Nest/Swagger patterns and installed types through successful compilation, module bootstrap and HTTP tests. No dependency changes were necessary.
+  - One E2E diagnostic retry was required: the existing completion suite's default 5-second beforeAll timed out, followed by a teardown/setup race against its temporary database. Stopped the remaining Jest process, confirmed no previous test process remained and reran the complete E2E suite with the historically required --testTimeout=30000. All 87 tests passed without changing prior-SI code, skips or assertions. Existing controlled failure/deprecation logs were observed during passing regressions.
+  - Follow-up task: reconcile the OpenAPI export command and historical contract baseline separately. The ts-node exporter omitted Swagger-inferred fields; the compiled exporter also introduced changes in preexisting auth/root contracts outside this SI. This SI retained only its generated processing endpoint and three new response schemas in openapi.json, preserving every existing path/schema contract. No exporter implementation was changed.
+  - Restarted the explicitly requested API dev process because the Docker bind-volume watcher did not observe host edits. Compilation reported zero errors; the live API returned HTTP 200 / Hello World and the new processing route returned HTTP 401 without Bearer. Compose infrastructure/worker remained healthy. Existing development outbox deferred-publication warnings remain an independent observation, not proof of relay delivery.
 
 ### SI-03.6.1 — Autorizar reprodução progressiva
 - **Status:** pending

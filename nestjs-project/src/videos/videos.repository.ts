@@ -58,6 +58,13 @@ export class VideosRepository {
     return manager.findOneBy(Video, { id });
   }
 
+  async findByPublicIdAndChannel(
+    publicId: string,
+    channelId: string,
+  ): Promise<Video | null> {
+    return this.dataSource.manager.findOneBy(Video, { publicId, channelId });
+  }
+
   async transition(
     id: string,
     processingVersion: number,

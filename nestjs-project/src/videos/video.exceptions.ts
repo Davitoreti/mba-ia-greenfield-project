@@ -21,3 +21,9 @@ export class PublicIdExhaustedException extends Error {
     super('Could not allocate a unique video identity');
   }
 }
+
+export class VideoNotReadyException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_READY', 409, 'Video is not ready');
+  }
+}

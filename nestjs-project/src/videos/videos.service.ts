@@ -34,6 +34,17 @@ export class VideosService {
     return this.videos.findById(id, manager);
   }
 
+  async findOwnedByPublicId(ownerId: string, publicId: string): Promise<Video> {
+    const channel = await this.channels.findByOwnerId(ownerId);
+    if (!channel) throw new VideoNotFoundException();
+    const video = await this.videos.findByPublicIdAndChannel(
+      publicId,
+      channel.id,
+    );
+    if (!video) throw new VideoNotFoundException();
+    return video;
+  }
+
   async acceptOriginal(
     id: string,
     processingVersion: number,

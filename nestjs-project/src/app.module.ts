@@ -14,6 +14,7 @@ import queueConfig from './config/queue.config';
 import processingConfig from './config/processing.config';
 import { envValidationSchema } from './config/env.validation';
 import { VideosModule } from './videos/videos.module';
+import { VideosHttpModule } from './videos/videos-http.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { ProcessingOutboxModule } from './processing-outbox/processing-outbox.module';
 import { OutboxRelayModule } from './processing-outbox/outbox-relay.module';
@@ -51,6 +52,7 @@ import { OutboxRelayModule } from './processing-outbox/outbox-relay.module';
     }),
     AuthModule,
     VideosModule,
+    VideosHttpModule,
     UploadsModule,
     ProcessingOutboxModule,
     OutboxRelayModule,
