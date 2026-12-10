@@ -1110,6 +1110,94 @@
           "videos"
         ]
       }
+    },
+    "/videos/{publicId}/playback-authorizations": {
+      "post": {
+        "description": "Reauthorizes the owner of a ready video and returns a capability valid for up to 15 minutes for its faststart H.264/AAC MP4 derivative. Send Range directly to storage for 206/Content-Range or 416; the API does not proxy media bytes. The URL is a temporary capability and must not be logged; logout does not revoke it.",
+        "operationId": "VideosController_playbackAuthorization",
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoPlaybackAuthorizationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VIDEO_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VIDEO_NOT_READY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "STORAGE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Authorize private video playback",
+        "tags": [
+          "videos"
+        ]
+      }
     }
   },
   "info": {
@@ -1598,6 +1686,37 @@
           "status",
           "metadata",
           "error"
+        ]
+      },
+      "VideoPlaybackAuthorizationResponseDto": {
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{12}$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Private storage capability; never log this URL."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Expires within 15 minutes."
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "video/mp4"
+            ]
+          }
+        },
+        "required": [
+          "publicId",
+          "url",
+          "expiresAt",
+          "contentType"
         ]
       }
     }

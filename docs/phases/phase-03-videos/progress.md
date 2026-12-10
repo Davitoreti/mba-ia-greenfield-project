@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 12/16 completed
+**SIs:** 13/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -163,9 +163,14 @@
   - Restarted the explicitly requested API dev process because the Docker bind-volume watcher did not observe host edits. Compilation reported zero errors; the live API returned HTTP 200 / Hello World and the new processing route returned HTTP 401 without Bearer. Compose infrastructure/worker remained healthy. Existing development outbox deferred-publication warnings remain an independent observation, not proof of relay delivery.
 
 ### SI-03.6.1 — Autorizar reprodução progressiva
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 6 focused tests passed (1 real integration and 5 HTTP E2E). Full backend regression passed sequentially inside nestjs-api with DB_NAME=streamtube_test and DB_DATABASE=streamtube_test: 352 unit/integration tests across 53 suites and 92 HTTP E2E tests across 10 suites, both exit 0 naturally. E2E used --runInBand --testTimeout=30000. Full TypeScript, npm run lint, application build, focused Prettier and git diff --check passed.
+- **Observations:**
+  - 2026-12-09: resumed on clean feature/phase-03-videos from 12/16 completed. All eight modern-plan specs exist and are newer than the plan. Applied implement, testing-guide-nestjs-project and nestjs-best-practices plus matching scoped rules. TaskCreate/TaskUpdate are unavailable; retained this individual 16-SI persistent list. Convention discovery and test execution were delegated; implementation remained sequential. Stopped before SI-03.6.2; no commit or push.
+  - Added POST /videos/:publicId/playback-authorizations with explicit HTTP 200 and VideoPlaybackAuthorizationResponseDto. The controller delegates ownership/readiness/object-existence checks and 900-second signing to the existing VideoDeliveryService and projects only publicId, url, expiresAt and video/mp4 contentType. Authentication remains globally enforced. No byte proxy, frontend, new dependency or database migration was introduced.
+  - Added src/videos/video-playback.integration-spec.ts and spec-derived test/videos-playback-authorizations.e2e-spec.ts. Independent fixtures use real PostgreSQL, MinIO, Redis and the production FFmpeg media pipeline with persisted ready state. Tests compare exact bytes and Content-Range for two partial reads/seek, verify 206/416, reject unsigned reads, bound expiry, reject uploading/processing/error states and enforce anonymous/foreign/missing access. Isolated databases, buckets, queue prefixes and temporary files are cleaned afterward; development data was not reset or migrated. Browser playback and the opt-in 10GB trial remain later validation work.
+  - Context7 served current NestJS documentation because version 11 was not indexed; installed NestJS/Swagger types, successful compilation and real HTTP tests verified compatibility. Documented capability lifetime, non-revocation on logout, private delivery, direct storage Range flow, error envelopes and prohibition on logging signed URLs in docs/video-playback.md and Swagger annotations. Generated a temporary compiled OpenAPI document and merged only the new playback path and response schema into openapi.json, preserving historical contracts and the earlier exporter follow-up.
+  - Initial lint found unsafe response-body accesses in the new E2E test; typed the authorization response and used a structured error-envelope assertion. Subsequent full TypeScript/lint and regression passed without skips or weakened tests. Existing pg/localstorage warnings and the completion suite's expected controlled failure log occurred during passing runs. Building dist interrupted the running watch child; restarted the explicitly requested API watch, observed zero compilation errors and confirmed live GET / returned HTTP 200 / Hello World and unauthenticated POST playback returned 401. Infrastructure and worker remained healthy; existing development outbox deferred-publication warnings persist as a separate observation.
 
 ### SI-03.6.2 — Autorizar download do original validado
 - **Status:** pending
