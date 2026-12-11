@@ -1,6 +1,11 @@
 import * as Joi from 'joi';
 
 export const mediaEnvValidationSchema = Joi.object({
+  VIDEO_DELIVERY_TTL_SECONDS: Joi.number()
+    .integer()
+    .min(1)
+    .max(900)
+    .default(900),
   STORAGE_ENDPOINT: Joi.string()
     .uri({ scheme: ['http', 'https'] })
     .default('http://minio:9000'),

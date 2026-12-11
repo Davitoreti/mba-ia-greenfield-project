@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
+import videoDeliveryConfig from '../config/video-delivery.config';
 import {
   STORAGE,
   type StorageAuthorization,
@@ -7,7 +9,6 @@ import {
 import { VideosService } from './videos.service';
 import { VideoNotReadyException } from './video.exceptions';
 
-export const VIDEO_DELIVERY_TTL_SECONDS = 900;
 export type VideoArtifact = 'original' | 'playback' | 'thumbnail';
 
 @Injectable()
@@ -15,6 +16,8 @@ export class VideoDeliveryService {
   constructor(
     private readonly videos: VideosService,
     @Inject(STORAGE) private readonly storage: StoragePort,
+    @Inject(videoDeliveryConfig.KEY)
+    private readonly config: ConfigType<typeof videoDeliveryConfig>,
   ) {}
 
   async authorize(
@@ -42,7 +45,7 @@ export class VideoDeliveryService {
     if (!(await this.storage.head(key))) throw new VideoNotReadyException();
     return this.storage.authorizeRead(
       key,
-      VIDEO_DELIVERY_TTL_SECONDS,
+      this.config.ttlSeconds,
       artifact === 'original' ? video.originalFilename : undefined,
     );
   }

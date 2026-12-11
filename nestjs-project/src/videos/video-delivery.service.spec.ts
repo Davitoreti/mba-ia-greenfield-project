@@ -1,5 +1,6 @@
 import { Test, type TestingModule } from '@nestjs/testing';
 import { STORAGE } from '../storage/storage.port';
+import videoDeliveryConfig from '../config/video-delivery.config';
 import { VideosService } from './videos.service';
 import {
   VideoDeliveryService,
@@ -37,6 +38,7 @@ describe('VideoDeliveryService', () => {
     module = await Test.createTestingModule({
       providers: [
         VideoDeliveryService,
+        { provide: videoDeliveryConfig.KEY, useValue: { ttlSeconds: 900 } },
         { provide: VideosService, useValue: videos },
         { provide: STORAGE, useValue: storage },
       ],

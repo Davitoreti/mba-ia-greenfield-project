@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 13/16 completed
+**SIs:** 14/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -173,9 +173,15 @@
   - Initial lint found unsafe response-body accesses in the new E2E test; typed the authorization response and used a structured error-envelope assertion. Subsequent full TypeScript/lint and regression passed without skips or weakened tests. Existing pg/localstorage warnings and the completion suite's expected controlled failure log occurred during passing runs. Building dist interrupted the running watch child; restarted the explicitly requested API watch, observed zero compilation errors and confirmed live GET / returned HTTP 200 / Hello World and unauthenticated POST playback returned 401. Infrastructure and worker remained healthy; existing development outbox deferred-publication warnings persist as a separate observation.
 
 ### SI-03.6.2 — Autorizar download do original validado
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 22 passing via the test subagent: 16 unit/integration tests across video-delivery.service.spec.ts and video-download.integration-spec.ts, plus all six spec-derived videos-download-authorizations.e2e-spec.ts scenarios. Real PostgreSQL, MinIO, Redis and FFmpeg, with isolated freshly migrated databases, buckets and queue prefixes cleaned afterward. Full TypeScript, full lint, application build and git diff --check passed. Restarted API watch compiled with zero errors; live GET / returned HTTP 200 / Hello World and unauthenticated POST download-authorizations returned 401. Full suites remain for phase-level final verification per implement workflow.
+- **Observations:**
+  - 2026-12-10 resume: clean feature/phase-03-videos branch with 13/16 SIs completed and all eight specs present/newer than the plan. Started Docker Desktop, all six Compose services and the explicitly requested API; verified PostgreSQL accepting connections, Redis PONG and healthy storage/worker. TaskCreate/TaskUpdate remain unavailable; reused this existing 16-SI persistent tracker. No future SI started.
+  - Added POST /videos/:publicId/download-authorizations with typed publicId/url/expiresAt response and documented 200/401/404/409/503/429 Swagger responses. Reused VideoDeliveryService original delivery with existing ownership, persisted readiness, original HEAD and sanitized signed attachment behavior. Original and derivative retention is verified; API never proxies media bytes.
+  - Added typed video-delivery configuration and VIDEO_DELIVERY_TTL_SECONDS (integer 1..900, default 900) to support the spec's real short-TTL test without replacing internal services. Configuration applies to existing delivery artifacts with the default unchanged. Two-second E2E authorization succeeds before expiry and is rejected by real MinIO afterward. Added the setting to .env.example and documented capability lifetime, logout non-revocation, filenames, retention, privacy and reproduction in docs/video-download.md.
+  - Integration verifies the original's real SHA256 COMPOSITE checksum/size, safe attachment even with stored header controls, retained derivative and unsigned denial. Six E2E scenarios verify exact original bytes, dangerous filename sanitization, uploading/processing/error rejection, indistinguishable foreign/missing 404, real expiry and authentication. No skips, weakened tests or failed test fix attempts.
+  - Context7 served current NestJS documentation because version 11 was not indexed; installed types, clean compilation and real HTTP tests confirmed compatibility. Generated the compiled Swagger contract temporarily and merged only the new download path and response schema into openapi.json; comparison confirmed zero historical path changes. Temporary export script removed. No development database reset/migration, commit or push.
+  - Existing development outbox deferred-publication warnings persist as previously recorded; successful API startup does not establish relay publication health. Building dist interrupted the watch child; restarted the authorized API and verified HTTP 200 plus protected download HTTP 401 before stopping at this SI boundary.
 
 ### SI-03.7 — Reconciliar sessões e limpar recursos abandonados
 - **Status:** pending

@@ -1198,6 +1198,94 @@
           "videos"
         ]
       }
+    },
+    "/videos/{publicId}/download-authorizations": {
+      "post": {
+        "description": "Reauthorizes the owner of a ready video and returns a capability valid for up to 15 minutes for the validated original, with a sanitized attachment filename. Download directly from storage; the API does not proxy bytes. Original and playback derivative are retained while the video exists. Never log this URL; logout does not revoke an issued capability.",
+        "operationId": "VideosController_downloadAuthorization",
+        "parameters": [
+          {
+            "name": "publicId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{12}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoDownloadAuthorizationResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "VIDEO_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VIDEO_NOT_READY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "STORAGE_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "access-token": []
+          }
+        ],
+        "summary": "Authorize private original download",
+        "tags": [
+          "videos"
+        ]
+      }
     }
   },
   "info": {
@@ -1717,6 +1805,29 @@
           "url",
           "expiresAt",
           "contentType"
+        ]
+      },
+      "VideoDownloadAuthorizationResponseDto": {
+        "type": "object",
+        "properties": {
+          "publicId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{12}$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Private original attachment capability; never log this URL."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "publicId",
+          "url",
+          "expiresAt"
         ]
       }
     }

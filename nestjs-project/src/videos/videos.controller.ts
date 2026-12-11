@@ -14,6 +14,7 @@ import { VideoStatusService } from './video-status.service';
 import { VideoStatusResponseDto } from './dto/video-status-response.dto';
 import { VideoDeliveryService } from './video-delivery.service';
 import { VideoPlaybackAuthorizationResponseDto } from './dto/video-playback-authorization-response.dto';
+import { VideoDownloadAuthorizationResponseDto } from './dto/video-download-authorization-response.dto';
 
 @ApiTags('videos')
 @ApiBearerAuth('access-token')
@@ -75,6 +76,59 @@ export class VideosController {
       url: authorization.url,
       expiresAt: authorization.expiresAt,
       contentType: 'video/mp4',
+    };
+  }
+
+  @Post(':publicId/download-authorizations')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Authorize private original download',
+    description:
+      'Reauthorizes the owner of a ready video and returns a capability valid for up to 15 minutes for the validated original, with a sanitized attachment filename. Download directly from storage; the API does not proxy bytes. Original and playback derivative are retained while the video exists. Never log this URL; logout does not revoke an issued capability.',
+  })
+  @ApiParam({
+    name: 'publicId',
+    schema: { type: 'string', pattern: '^[A-Za-z0-9_-]{12}$' },
+  })
+  @ApiResponse({ status: 200, type: VideoDownloadAuthorizationResponseDto })
+  @ApiResponse({
+    status: 401,
+    description: 'Authentication required',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'VIDEO_NOT_FOUND',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'VIDEO_NOT_READY',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 503,
+    description: 'STORAGE_UNAVAILABLE',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Rate limit exceeded',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  async downloadAuthorization(
+    @CurrentUser() user: JwtPayload,
+    @Param('publicId') publicId: string,
+  ): Promise<VideoDownloadAuthorizationResponseDto> {
+    const authorization = await this.delivery.authorize(
+      user.sub,
+      publicId,
+      'original',
+    );
+    return {
+      publicId,
+      url: authorization.url,
+      expiresAt: authorization.expiresAt,
     };
   }
 

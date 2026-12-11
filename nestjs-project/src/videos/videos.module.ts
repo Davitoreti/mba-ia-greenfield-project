@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import videoDeliveryConfig from '../config/video-delivery.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChannelsModule } from '../channels/channels.module';
 import { Video } from './entities/video.entity';
@@ -12,7 +14,12 @@ import { VideoStatusService } from './video-status.service';
 import { VideoDeliveryService } from './video-delivery.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Video]), ChannelsModule, StorageModule],
+  imports: [
+    ConfigModule.forFeature(videoDeliveryConfig),
+    TypeOrmModule.forFeature([Video]),
+    ChannelsModule,
+    StorageModule,
+  ],
   providers: [
     VideosRepository,
     VideosService,
