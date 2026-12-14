@@ -8,6 +8,21 @@ import {
 
 @Injectable()
 export class UploadSessionsRepository {
+  async findForRecovery(
+    id: string,
+    manager: EntityManager,
+  ): Promise<UploadSession | null> {
+    return manager.findOneBy(UploadSession, { id });
+  }
+
+  async touchRecovery(id: string, manager: EntityManager): Promise<void> {
+    await manager.update(
+      UploadSession,
+      { id, status: 'completing' },
+      { updatedAt: new Date() },
+    );
+  }
+
   async claimCompletion(
     id: string,
     checksumValue: string,

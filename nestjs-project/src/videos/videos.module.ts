@@ -12,6 +12,7 @@ import { VideoProcessingStateService } from './video-processing-state.service';
 import { StorageModule } from '../storage/storage.module';
 import { VideoStatusService } from './video-status.service';
 import { VideoDeliveryService } from './video-delivery.service';
+import { VideoArtifactReconcilerService } from './video-artifact-reconciler.service';
 
 @Module({
   imports: [
@@ -26,12 +27,14 @@ import { VideoDeliveryService } from './video-delivery.service';
     VideoProcessingStateService,
     VideoStatusService,
     VideoDeliveryService,
+    VideoArtifactReconcilerService,
     {
       provide: PUBLIC_ID_GENERATOR,
       useValue: () => randomBytes(9).toString('base64url'),
     },
   ],
   exports: [
+    VideoArtifactReconcilerService,
     VideosService,
     VideoProcessingStateService,
     VideoStatusService,

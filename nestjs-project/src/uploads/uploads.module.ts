@@ -12,6 +12,7 @@ import { AuthorizePartsService } from './authorize-parts.service';
 import { AbortUploadService } from './abort-upload.service';
 import { CompleteUploadService } from './complete-upload.service';
 import { ProcessingOutboxModule } from '../processing-outbox/processing-outbox.module';
+import { UploadReconcilerService } from './upload-reconciler.service';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ProcessingOutboxModule } from '../processing-outbox/processing-outbox.m
     AuthorizePartsService,
     AbortUploadService,
     CompleteUploadService,
+    UploadReconcilerService,
   ],
   exports: [UploadSessionsService],
 })

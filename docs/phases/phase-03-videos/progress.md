@@ -1,7 +1,7 @@
 # phase-03-videos — Progress
 
 **Status:** in_progress
-**SIs:** 14/16 completed
+**SIs:** 15/16 completed
 
 ### SI-03.1 — Preparar infraestrutura e dependências
 - **Status:** completed
@@ -184,9 +184,16 @@
   - Existing development outbox deferred-publication warnings persist as previously recorded; successful API startup does not establish relay publication health. Building dist interrupted the watch child; restarted the authorized API and verified HTTP 200 plus protected download HTTP 401 before stopping at this SI boundary.
 
 ### SI-03.7 — Reconciliar sessões e limpar recursos abandonados
-- **Status:** pending
-- **Tests:** not run
-- **Observations:** none
+- **Status:** completed
+- **Tests:** 24 focused tests passed via the test subagent across upload-reconciler.service.spec.ts, upload-reconciler.integration-spec.ts and processing-recovery.integration-spec.ts. Full backend regression passed sequentially inside nestjs-api with DB_NAME=streamtube_test and DB_DATABASE=streamtube_test: 377 unit/integration tests across 57 suites and 98 HTTP E2E tests across 11 suites, both exit 0 naturally. E2E used --runInBand --testTimeout=30000. Full TypeScript, full lint, focused lint after the final test adjustment, application build, worker image build and git diff --check passed. Final Compose readiness confirmed PostgreSQL accepting connections, Redis PONG and healthy MinIO/mailpit/updated worker; restarted API watch compiled with zero errors and live GET / returned HTTP 200 / Hello World.
+- **Observations:**
+  - 2026-12-14 resume: clean feature/phase-03-videos branch with 14/16 SIs completed; all eight modern-plan specs exist and are newer than the plan. Started Docker Desktop, Compose infrastructure and the explicitly requested API. Applied implement, testing-guide-nestjs-project, nestjs-best-practices, typeorm and matching scoped rules. TaskCreate/TaskUpdate remain unavailable; reused this existing individual 16-SI tracker. Convention discovery and focused test execution were delegated; implementation remained sequential. No SI-03.8 work, commit or push.
+  - Added periodic UploadReconcilerService with bounded fair batches, persisted session status, shared row locks, coalesced ticks, shutdown draining and sanitized background logs. Expiration commits before provider cleanup so a storage outage releases the reservation while retaining durable cleanup intent. Initiating sessions adopt a discoverable remote multipart; aborted/expired/rejected sessions remove unaccepted multipart/objects and retain the draft. Completed sessions and completion winners are revalidated under lock and preserved.
+  - Extracted the existing completion finalization into a shared private operation and added internal recovery from HEAD with the same exact size/SHA256 COMPOSITE validation. An object completed before a failed SQL commit is accepted with its original identity, completed session and unique outbox intent atomically. Divergent evidence becomes rejected cleanup intent. The existing relay remains responsible for expired publication leases; real Redis recovery verifies stable job identity and rejection of stale acknowledgments.
+  - Added VideoArtifactReconcilerService in the videos domain and periodic MediaReconcilerService in the worker. Cleanup shares the consumer's per-video PostgreSQL advisory lock, rechecks failed generation/state, preserves accepted original/artifact references and ready media, and removes abandoned identified workspaces only without an active worker. New workspace names include video/version identity. Rebuilt and recreated video-worker with the new image; its readiness is healthy. No storage lifecycle, dependency or database migration was introduced.
+  - Documented recovery and operational limits in nestjs-project/docs/video-reconciliation.md. Initiating sessions without a remote upload retain their reservation for client retry or expiration because the original content type is not persisted. Completing sessions without a remote object retain their completion claim for client retry because no completion parts manifest is persisted; cleanup never races removal against an in-flight completion. Legacy/unrecognized workspace names and symlinks are not removed automatically and require operational inspection.
+  - Tests use isolated migrated PostgreSQL databases, random MinIO buckets, a random Redis prefix and temporary directories, all cleaned afterward; no development migration/reset was performed. One focused test fix was required: the outage test initially spied on the storage fixture's separate adapter rather than the reconciler's injected adapter. Corrected the spy without weakening its assertions; all 24 tests then passed. Initial lint findings were corrected with explicit types. Context7 served exact TypeORM 0.3.28 documentation; NestJS 11 was not indexed and current lifecycle documentation was returned, with installed types, compilation and real bootstrap validating compatibility.
+  - Follow-up task: nestjs-project/docs/tasks/video-original-key-follow-up.md records the preexisting mismatch between the original key reserved by StartUploadService and the original key calculated by MediaArtifactsService. This SI did not alter completed-SI key contracts. Existing development outbox deferred-publication warnings persist; HTTP 200 and process health do not prove development outbox delivery. Regression also emitted existing pg/localstorage warnings and the completion E2E's expected controlled-failure log during passing runs.
 
 ### SI-03.8 — Validar 10GB e fechar documentação e DoD
 - **Status:** pending

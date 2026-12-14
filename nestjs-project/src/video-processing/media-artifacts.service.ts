@@ -92,7 +92,12 @@ export class MediaArtifactsService {
       );
       if (maxOutputBytes < 1024 * 1024)
         throw new MediaProcessingError('PROCESSING_RESOURCE_LIMIT');
-      directory = await mkdtemp(join(this.config.temporaryDirectory, 'job-'));
+      directory = await mkdtemp(
+        join(
+          this.config.temporaryDirectory,
+          `job-${request.videoId}-${request.processingVersion}-`,
+        ),
+      );
       const workspace = directory;
       const checkBudget = async (): Promise<void> => {
         try {

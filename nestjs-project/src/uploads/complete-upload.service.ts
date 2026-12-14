@@ -152,38 +152,7 @@ export class CompleteUploadService {
         throw error;
       }
 
-      return await this.dataSource.transaction(async (manager) => {
-        const locked = await this.sessions.lockOwned(
-          sessionId,
-          ownerId,
-          manager,
-        );
-        if (!locked) throw new UploadSessionNotFoundException();
-        if (locked.status === 'completed')
-          return this.response(locked, manager);
-        if (locked.status !== 'completing' || locked.checksumValue !== checksum)
-          throw new UploadStateConflictException();
-        const video = await this.videos.findById(locked.videoId, manager);
-        if (!video) throw new UploadStateConflictException();
-        await this.videos.acceptOriginal(
-          video.id,
-          video.processingVersion,
-          locked.objectKey,
-          String(metadata.sizeBytes),
-          manager,
-        );
-        await this.outbox.recordRequested(
-          video.id,
-          video.processingVersion,
-          manager,
-        );
-        await this.sessions.finishCompletion(locked.id, manager);
-        return {
-          videoId: video.id,
-          publicId: video.publicId,
-          status: 'processing',
-        };
-      });
+      return await this.acceptStored(sessionId, ownerId, checksum, metadata);
     } catch (error) {
       if (error instanceof StorageError) {
         if (error.code === 'UPLOAD_PARTS_INVALID')
@@ -194,6 +163,81 @@ export class CompleteUploadService {
       }
       throw error;
     }
+  }
+
+  async recoverStored(sessionId: string): Promise<boolean> {
+    const session = await this.sessions.findForRecovery(
+      sessionId,
+      this.dataSource.manager,
+    );
+    if (!session || session.status !== 'completing' || !session.checksumValue)
+      return false;
+    const metadata = await this.storage.head(session.objectKey);
+    if (!metadata) {
+      // No persisted parts manifest exists. Retain the completion claim for a
+      // client retry rather than deleting an object still being completed.
+      await this.sessions.touchRecovery(session.id, this.dataSource.manager);
+      return false;
+    }
+    try {
+      this.verifyObject(session, metadata, session.checksumValue);
+    } catch (error) {
+      if (
+        !(
+          error instanceof VideoTooLargeException ||
+          error instanceof UploadIntegrityMismatchException
+        )
+      )
+        throw error;
+      await this.sessions.rejectCompletion(
+        session.id,
+        session.checksumValue,
+        this.dataSource.manager,
+      );
+      return true;
+    }
+    await this.acceptStored(
+      session.id,
+      session.ownerId,
+      session.checksumValue,
+      metadata,
+    );
+    return true;
+  }
+
+  private async acceptStored(
+    sessionId: string,
+    ownerId: string,
+    checksum: string,
+    metadata: ObjectMetadata,
+  ): Promise<CompleteUploadResponseDto> {
+    return this.dataSource.transaction(async (manager) => {
+      const locked = await this.sessions.lockOwned(sessionId, ownerId, manager);
+      if (!locked) throw new UploadSessionNotFoundException();
+      if (locked.status === 'completed') return this.response(locked, manager);
+      if (locked.status !== 'completing' || locked.checksumValue !== checksum)
+        throw new UploadStateConflictException();
+      const video = await this.videos.findById(locked.videoId, manager);
+      if (!video) throw new UploadStateConflictException();
+      await this.videos.acceptOriginal(
+        video.id,
+        video.processingVersion,
+        locked.objectKey,
+        String(metadata.sizeBytes),
+        manager,
+      );
+      await this.outbox.recordRequested(
+        video.id,
+        video.processingVersion,
+        manager,
+      );
+      await this.sessions.finishCompletion(locked.id, manager);
+      return {
+        videoId: video.id,
+        publicId: video.publicId,
+        status: 'processing',
+      };
+    });
   }
 
   private checkState(session: UploadSession, checksum: string): void {
