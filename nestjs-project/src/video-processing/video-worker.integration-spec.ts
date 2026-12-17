@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { stat, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bullmq';
@@ -15,7 +15,15 @@ import { VIDEO_PROCESSING_QUEUE } from '../queues/queues.constants';
 import { Video } from '../videos/entities/video.entity';
 import { VideosService } from '../videos/videos.service';
 import { VideoProcessingStateService } from '../videos/video-processing-state.service';
-import { storageFixture } from '../storage/storage-test.fixture';
+import {
+  storageFixture,
+  uploadPart,
+  compositeSHA256,
+} from '../storage/storage-test.fixture';
+import { StartUploadService } from '../uploads/start-upload.service';
+import { CompleteUploadService } from '../uploads/complete-upload.service';
+import { UploadSession } from '../uploads/entities/upload-session.entity';
+import { ProcessingOutbox } from '../processing-outbox/entities/processing-outbox.entity';
 import { storageKey } from '../storage/storage-key';
 import {
   STORAGE_FILES,
@@ -67,7 +75,10 @@ describe('Video worker with real PostgreSQL, Redis, MinIO and FFmpeg', () => {
   beforeAll(async () => {
     media = await mediaFixture();
     storage = await storageFixture();
-    persistence = await createVideoPersistenceTest();
+    persistence = await createVideoPersistenceTest({
+      ...storageConfig(),
+      bucket: storage.bucket,
+    });
     source = await media.create();
     module = await startWorker();
   }, 120000);
@@ -180,6 +191,76 @@ describe('Video worker with real PostgreSQL, Redis, MinIO and FFmpeg', () => {
     expect(process).not.toHaveBeenCalled();
     expect((await reload(video)).technicalStatus).toBe('processing');
   });
+
+  it('processes the exact original accepted through upload initiation and completion', async () => {
+    const { ownerId, channelId } = await createVideoOwner(
+      persistence.dataSource,
+    );
+    const bytes = await readFile(source);
+    const started = await persistence.module
+      .get(StartUploadService)
+      .start(ownerId, randomUUID(), {
+        originalFilename: 'uploaded.mp4',
+        sizeBytes: bytes.length,
+        contentType: 'video/mp4',
+      });
+    const session = await persistence.dataSource.manager.findOneByOrFail(
+      UploadSession,
+      {
+        id: started.response.uploadSessionId,
+      },
+    );
+    expect(session.objectKey).not.toBe(
+      storageKey(channelId, session.videoId, 'original'),
+    );
+    await uploadPart(
+      storage.storage,
+      session.objectKey,
+      session.storageUploadId!,
+      1,
+      bytes,
+    );
+    const { parts } = await storage.storage.listParts(
+      session.objectKey,
+      session.storageUploadId!,
+    );
+    await persistence.module
+      .get(CompleteUploadService)
+      .complete(ownerId, session.id, {
+        parts,
+        checksumSHA256: compositeSHA256(
+          parts.map((part) => part.checksumSHA256),
+        ),
+      });
+    const video = await persistence.dataSource.manager.findOneByOrFail(Video, {
+      id: session.videoId,
+    });
+    expect(video.originalObjectKey).toBe(session.objectKey);
+    expect(
+      await persistence.dataSource.manager.countBy(ProcessingOutbox, {
+        videoId: video.id,
+      }),
+    ).toBe(1);
+    expect(await (await finished(await enqueue(video))).getState()).toBe(
+      'completed',
+    );
+    const result = await reload(video);
+    expect(result).toMatchObject({
+      technicalStatus: 'ready',
+      originalObjectKey: session.objectKey,
+      mediaMetadata: { videoCodec: 'h264', audioCodec: 'aac' },
+    });
+    for (const key of [
+      result.originalObjectKey,
+      result.playbackObjectKey,
+      result.thumbnailObjectKey,
+    ]) {
+      expect(await storage.storage.head(key!)).not.toBeNull();
+    }
+    expect(
+      await storage.storage.head(storageKey(channelId, video.id, 'original')),
+    ).toBeNull();
+  }, 30000);
 
   it('serializes competing executions across database connections without a long SQL transaction', async () => {
     const video = await acceptedVideo();

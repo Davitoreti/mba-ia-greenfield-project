@@ -80,6 +80,7 @@ export async function videoStatusFixture() {
                 channelId: draft.channelId,
                 videoId: draft.id,
                 processingVersion: 1,
+                originalObjectKey: key,
                 sizeBytes,
               },
               state.signal,

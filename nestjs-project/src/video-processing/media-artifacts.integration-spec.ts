@@ -50,10 +50,11 @@ describe('Private media artifacts with real MinIO and FFmpeg', () => {
       channelId: randomUUID(),
       videoId: randomUUID(),
       processingVersion: 2,
+      originalObjectKey: `videos/${randomUUID()}/original`,
       sizeBytes: (await stat(source)).size,
     };
     await files.upload(
-      storageKey(request.channelId, request.videoId, 'original'),
+      request.originalObjectKey,
       source,
       'video/mp4',
       AbortSignal.timeout(10000),
@@ -63,9 +64,7 @@ describe('Private media artifacts with real MinIO and FFmpeg', () => {
   afterEach(async () => {
     expect(await readdir(media.config.temporaryDirectory)).toEqual([]);
     expect(
-      await storage.storage.head(
-        storageKey(request.channelId, request.videoId, 'original'),
-      ),
+      await storage.storage.head(request.originalObjectKey),
     ).not.toBeNull();
   });
 
@@ -132,7 +131,7 @@ describe('Private media artifacts with real MinIO and FFmpeg', () => {
     );
     request.sizeBytes = (await stat(truncated)).size;
     await files.upload(
-      storageKey(request.channelId, request.videoId, 'original'),
+      request.originalObjectKey,
       truncated,
       'video/mp4',
       AbortSignal.timeout(10000),

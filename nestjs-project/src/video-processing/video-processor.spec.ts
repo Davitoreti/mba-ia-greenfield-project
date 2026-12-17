@@ -40,6 +40,7 @@ describe('VideoProcessor', () => {
         channelId: randomUUID(),
         processingVersion: 1,
         sizeBytes: '42',
+        originalObjectKey: 'videos/accepted-video/original',
       } as Video,
       signal: new AbortController().signal,
       ready: jest.fn().mockResolvedValue(undefined),
@@ -88,6 +89,7 @@ describe('VideoProcessor', () => {
         channelId: state.video.channelId,
         processingVersion: 1,
         sizeBytes: 42,
+        originalObjectKey: state.video.originalObjectKey,
       },
       state.signal,
     );
@@ -104,6 +106,17 @@ describe('VideoProcessor', () => {
     ).rejects.toBeInstanceOf(DelayedError);
     expect(delayed).toHaveBeenCalledWith(expect.any(Number), 'lock-token');
     expect(artifacts.process).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing accepted original without attempting storage access', async () => {
+    state.video.originalObjectKey = null;
+    await expect(processor.process(job())).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
+    expect(artifacts.process).not.toHaveBeenCalled();
+    expect(state.fail).toHaveBeenCalledWith(
+      expect.objectContaining({ error: 'MEDIA_INVALID' }),
+    );
   });
 
   it('retries a transient failure without marking the video terminal', async () => {

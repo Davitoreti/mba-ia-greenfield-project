@@ -21,6 +21,7 @@ export interface MediaArtifactRequest {
   channelId: string;
   videoId: string;
   processingVersion: number;
+  originalObjectKey: string;
   sizeBytes: number;
 }
 
@@ -44,7 +45,7 @@ export class MediaArtifactsService {
   > {
     // One workspace per worker; the consumer also enforces concurrency=1.
     if (this.busy) throw new MediaProcessingError('PROCESSING_RESOURCE_LIMIT');
-    const original = storageKey(request.channelId, request.videoId, 'original');
+    const original = request.originalObjectKey;
     const playbackObjectKey = storageKey(
       request.channelId,
       request.videoId,

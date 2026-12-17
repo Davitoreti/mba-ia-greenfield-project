@@ -47,11 +47,14 @@ export class VideoProcessor extends WorkerHost implements OnModuleDestroy {
           try {
             if (job.attemptsMade + job.stalledCounter >= PROCESSING_ATTEMPTS)
               throw new MediaProcessingError('PROCESSING_FAILED');
+            if (!video.originalObjectKey)
+              throw new MediaProcessingError('MEDIA_INVALID');
             const result = await this.artifacts.process(
               {
                 videoId: video.id,
                 channelId: video.channelId,
                 processingVersion: video.processingVersion,
+                originalObjectKey: video.originalObjectKey,
                 sizeBytes: Number(video.sizeBytes),
               },
               signal,

@@ -778,35 +778,35 @@ O algoritmo de checksum e seus headers devem estar comprovados em SI-03.1.1 ante
 
 ## Deliverables
 
-- [ ] SI-03.1 — Preparar infraestrutura e dependências
-- [ ] SI-03.1.1 — Implementar storage e comprovar integridade multipart
-- [ ] SI-03.2 — Persistir vídeos, sessões e outbox
-- [ ] SI-03.3 — Iniciar upload com rascunho idempotente
-- [ ] SI-03.3.1 — Consultar sessão e partes para retomada
-- [ ] SI-03.3.2 — Assinar e renovar autorizações de partes
-- [ ] SI-03.3.3 — Abortar sessão sem apagar o rascunho
-- [ ] SI-03.4 — Concluir upload e registrar intenção durável
-- [ ] SI-03.4.1 — Publicar outbox com relay recuperável
-- [ ] SI-03.5 — Inspecionar mídia e produzir artefatos privados
-- [ ] SI-03.5.1 — Consumir jobs com idempotência e estado persistido
-- [ ] SI-03.6 — Consultar estado técnico e preparar entrega autorizada
-- [ ] SI-03.6.1 — Autorizar reprodução progressiva
-- [ ] SI-03.6.2 — Autorizar download do original validado
-- [ ] SI-03.7 — Reconciliar sessões e limpar recursos abandonados
-- [ ] SI-03.8 — Validar 10GB e fechar documentação e DoD
+- [x] SI-03.1 — Preparar infraestrutura e dependências
+- [x] SI-03.1.1 — Implementar storage e comprovar integridade multipart
+- [x] SI-03.2 — Persistir vídeos, sessões e outbox
+- [x] SI-03.3 — Iniciar upload com rascunho idempotente
+- [x] SI-03.3.1 — Consultar sessão e partes para retomada
+- [x] SI-03.3.2 — Assinar e renovar autorizações de partes
+- [x] SI-03.3.3 — Abortar sessão sem apagar o rascunho
+- [x] SI-03.4 — Concluir upload e registrar intenção durável
+- [x] SI-03.4.1 — Publicar outbox com relay recuperável
+- [x] SI-03.5 — Inspecionar mídia e produzir artefatos privados
+- [x] SI-03.5.1 — Consumir jobs com idempotência e estado persistido
+- [x] SI-03.6 — Consultar estado técnico e preparar entrega autorizada
+- [x] SI-03.6.1 — Autorizar reprodução progressiva
+- [x] SI-03.6.2 — Autorizar download do original validado
+- [x] SI-03.7 — Reconciliar sessões e limpar recursos abandonados
+- [x] SI-03.8 — Validar 10GB e fechar documentação e DoD
 
 **Full test suites:**
 
-Comandos executados a partir de `nestjs-project/`, com npm/npx exclusivamente no container e banco de teste isolado. Os comandos abaixo são verificações futuras, ainda não executadas por este planejamento.
+Comandos executados a partir de `nestjs-project/`, com npm/npx exclusivamente no container e banco de teste isolado. Verificações concluídas em 2026-12-16; resultados e condições de execução em verification.md e completion-report.md.
 
-- [ ] Unitários e integração passam: `docker compose exec nestjs-api npm test -- --runInBand`.
-- [ ] Integração real passa: `docker compose exec nestjs-api npm run test:integration`.
-- [ ] E2E HTTP passa: `docker compose exec nestjs-api npm run test:e2e -- --runInBand`.
-- [ ] TypeScript passa: `docker compose exec nestjs-api npx tsc --noEmit`.
-- [ ] Lint passa: `docker compose exec nestjs-api npm run lint`.
-- [ ] Build e assets passam: `docker compose exec nestjs-api npm run build`.
-- [ ] Ensaio opt-in de 10GB de SI-03.8 passa com evidência reproduzível de recursos, Range e download; verificar flag de ativação no runner entregue antes de executá-lo.
-- [ ] Compose confirma prontidão de PostgreSQL (`docker compose exec db pg_isready -U streamtube`), MinIO, Redis e worker, além do processo API quando explicitamente solicitado.
-- [ ] `openapi.json`, AGENTS.md raiz/subprojeto e `progress.md` refletem o código real; cada SI tem status e evidências, sem declarar implementação concluída durante o planejamento.
-- [ ] `progress.md` foi inicializado antes do primeiro SI e atualizado após cada SI, incluindo evidências da verificação inicial da fundação Codex e dos MCPs Context7/PostgreSQL.
-- [ ] Trabalho realizado em `feature/*` a partir de `dev`, sem commit direto em `main`; sem push implícito.
+- [x] Unitários e integração passam: `docker compose exec nestjs-api npm test -- --runInBand`.
+- [x] Integração real passa: `docker compose exec nestjs-api npm run test:integration`.
+- [x] E2E HTTP passa: `docker compose exec nestjs-api npm run test:e2e -- --runInBand` (execução validada com `--testTimeout=30000`).
+- [x] TypeScript passa: `docker compose exec nestjs-api npx tsc --noEmit`.
+- [x] Lint passa: `docker compose exec nestjs-api npm run lint`.
+- [x] Build e assets passam: `docker compose exec nestjs-api npm run build`.
+- [x] Ensaio opt-in de 10GB de SI-03.8 passa com evidência reproduzível de recursos, Range e download; verificar flag de ativação no runner entregue antes de executá-lo.
+- [x] Compose confirma prontidão de PostgreSQL (`docker compose exec db pg_isready -U streamtube`), MinIO, Redis e worker, além do processo API quando explicitamente solicitado.
+- [x] `openapi.json`, AGENTS.md raiz/subprojeto e `progress.md` refletem o código real; cada SI tem status e evidências, sem declarar implementação concluída durante o planejamento.
+- [x] `progress.md` foi inicializado antes do primeiro SI e atualizado após cada SI, incluindo evidências da verificação inicial da fundação Codex e dos MCPs Context7/PostgreSQL.
+- [x] Trabalho realizado em `feature/*` a partir de `dev`, sem commit direto em `main`; sem push implícito.

@@ -19,12 +19,29 @@ This is a monorepo with two main areas:
 See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
 - **Frontend** (Next.js) → calls API via REST, streams from Object Storage
-- **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
+- **API** (Nest.js) → business rules, auth, DB, signed multipart control, transactional outbox and emails; video bytes go directly to storage
 - **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
 - **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Message Queue** (BullMQ/Redis) → recoverable video processing jobs
 - **Email Service** (SMTP) → account confirmation and password recovery
+
+## Implemented Video Backend
+
+Phase 03 is backend-only: uploads create private drafts; processing does not
+publish videos or enable anonymous viewing. Authenticated owners control
+`/videos/upload-sessions` (create, get/resume, part authorizations, completion,
+abort), query `/videos/:publicId/processing`, and request playback/download
+authorizations. Signed capabilities point directly to private storage; never
+log them. Downloads retain the accepted original; playback uses the processed
+MP4. The worker reads the persisted `Video.originalObjectKey`.
+
+Compose services `minio` (AIStor Free with local license), `redis` and
+`video-worker` complement `db`, `mailpit` and the API. Reconciliation handles
+expired uploads, durable outbox publication and abandoned processing resources.
+See [backend infrastructure](nestjs-project/docs/video-infrastructure.md),
+[reconciliation](nestjs-project/docs/video-reconciliation.md) and
+[large-upload verification](docs/phases/phase-03-videos/verification.md).
 
 ## Docker Networking
 

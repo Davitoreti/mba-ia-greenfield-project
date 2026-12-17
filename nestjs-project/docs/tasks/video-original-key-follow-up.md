@@ -1,5 +1,20 @@
 # Follow-up: alinhar a chave do original entre upload e processamento
 
+**Status:** resolvido em 2026-12-16, antes de SI-03.8.
+
+`VideoProcessor` agora passa `Video.originalObjectKey` persistida para
+`MediaArtifactsService`; a leitura não recalcula a localização do original.
+Ausência de original aceito falha como `MEDIA_INVALID`, sem acessar storage.
+As chaves já persistidas e as chaves dos derivados são preservadas.
+
+Regressão real inicia/conclui multipart e processa a chave aceita com PostgreSQL,
+Redis, MinIO e FFmpeg. Passaram 26 testes focados, 379 unitários/integração
+em 57 suítes e 98 HTTP E2E em 11 suítes, executados sequencialmente no container
+com ambos os seletores de banco em `streamtube_test`. TypeScript, lint,
+build da aplicação e imagem do worker passaram. Nenhuma migration necessária.
+
+## Diagnóstico original
+
 Observação fora do SI-03.7, encontrada durante a inspeção dos contratos existentes:
 
 - `src/uploads/start-upload.service.ts` reserva `videos/<videoId>/original`.
