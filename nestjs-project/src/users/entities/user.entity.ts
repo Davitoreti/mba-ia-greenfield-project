@@ -3,13 +3,18 @@ import {
   CreateDateColumn,
   Entity,
   OneToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { Channel } from '../../channels/entities/channel.entity';
+import { UploadSession } from '../../uploads/entities/upload-session.entity';
 
 @Entity('users')
 export class User {
+  @OneToMany(() => UploadSession, (session) => session.owner)
+  uploadSessions: UploadSession[];
+
   @PrimaryGeneratedColumn('uuid')
   id: string;
 

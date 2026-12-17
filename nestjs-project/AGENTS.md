@@ -34,6 +34,36 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `mailpit` — local SMTP capture, SMTP `1025`, web UI `8025`
+- `minio` — private AIStor Free object storage, API `9000`, console `9001`; requires `.secrets/minio.license`
+- `redis` — BullMQ queue and persistence, internal port `6379`
+- `video-worker` — standalone NestJS/FFmpeg consumer, no HTTP port; rebuild its image after source changes
+
+## Video Upload and Processing
+
+`POST /videos/upload-sessions` creates a private draft and a 24-hour resumable
+multipart session (maximum 10,000,000,000 bytes). Owner-only session GET,
+part-authorizations POST, completion POST and DELETE control the session;
+all media parts travel directly to storage. Completion verifies size and
+SHA256/COMPOSITE, persists the accepted original key and an outbox intent.
+The relay publishes to Redis; the worker produces private thumbnail and MP4
+artifacts while preserving the original and editorial draft status.
+
+Owner-only `GET /videos/:publicId/processing` returns persisted technical state.
+POST playback/download authorizations return short-lived storage capabilities;
+Range and download requests go directly to storage. Do not log JWTs or signed
+URLs. Cleanup/recovery preserves accepted originals and ready artifacts.
+See `docs/video-reconciliation.md`, `docs/video-playback.md` and
+`docs/video-download.md` for the delivered contracts and operational limits.
+
+The opt-in real 10 GB integration runner is orchestrated from PowerShell 7:
+`./scripts/verify-large-upload.ps1`. Build the API and worker image first.
+It starts separate temporary API/worker containers and uses an isolated migrated
+test database, bucket, Redis prefix and temporary volume; it never targets the
+development database. Ordinary suites skip this expensive opt-in scenario.
+Criteria, reproduction and measured evidence belong to
+`../docs/phases/phase-03-videos/verification.md`; raw local evidence is under
+`.tmp/large-upload/`. Do not run destructive shared-test suites concurrently.
 
 All verification and teardown commands run on the **host machine**:
 
@@ -119,7 +149,8 @@ Conventions for **how to write** each kind of test (mocking patterns, AAA struct
 
 These settings are required in `package.json` (jest config) and `test/jest-e2e.json` for the project's tests to work correctly:
 
-- `setupFiles: ["dotenv/config"]` — without this, `.env` is not loaded inside the Jest process. `DB_HOST`, `JWT_SECRET`, etc. fall back to undefined or to the host's `localhost`, breaking container-to-container DNS.
+- Both runners load `src/test/test-database.setup.ts` via `setupFiles` (with a path relative to each runner's `rootDir`). It loads `dotenv/config`, then pins **both** `DB_NAME` and `DB_DATABASE` to `streamtube_test` before application imports. Never replace it with plain `dotenv/config`: Compose's default database is the development database. Test data-source creation and destructive shared-table cleanup also reject other databases.
+- `maxWorkers: 1` — keeps suites serial even when a caller omits `--runInBand`; do not run the unit/integration and E2E commands concurrently because they share `streamtube_test`. Migration rollback tests provision their own temporary databases and always close/drop them, rather than altering the shared schema.
 - `testRegex: '.*\\.(spec|integration-spec)\\.ts$'` — covers both unit (`*.spec.ts`) and integration (`*.integration-spec.ts`) suffixes.
 
 Do not add new test-file suffixes; if a new test type is needed, update the regex deliberately.

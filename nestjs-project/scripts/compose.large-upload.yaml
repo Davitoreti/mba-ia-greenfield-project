@@ -1,0 +1,12 @@
+services:
+  large-upload-api:
+    image: nestjs-project-nestjs-api
+    extends:
+      file: compose.yaml
+      service: nestjs-api
+    command: [node, dist/main.js]
+  large-upload-worker:
+    image: nestjs-project-video-worker
+    extends:
+      file: compose.yaml
+      service: video-worker
